@@ -7,6 +7,7 @@ import {
 import { setPendingSignup } from '../services/pendingSignup';
 import { useFormDraft } from '../services/formDraft';
 import api, { saveSession, getSessionUser } from '../services/api';
+import { useContact } from '../services/useSiteContent';
 import ForgotPasswordForm from '../components/ForgotPasswordForm';
 import ConfirmPasswordField, { PASSWORD_MISMATCH } from '../components/ConfirmPasswordField';
 import { cleanMobile, isEmail, isName, MSG } from '../utils/validate';
@@ -26,6 +27,7 @@ const PANEL = {
 };
 
 export default function DoctorLogin({ initialView = 'login' }) {
+  const contact = useContact(); // phone from Admin → Website content → Contact
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [view, setView] = useState(searchParams.get('forgot') ? 'forgot' : initialView);
@@ -119,9 +121,9 @@ export default function DoctorLogin({ initialView = 'login' }) {
             <img src="/logo.png" alt="Carevaa Logo" className="h-10 w-auto object-contain mix-blend-multiply" />
           </Link>
           <div className="flex items-center gap-3 sm:gap-6 text-sm">
-            <a href="tel:18001234567" className="hidden sm:flex items-center gap-2 text-primary/80 hover:text-secondary transition-colors">
-              <Phone className="w-4 h-4 text-secondary" /> Need help? <span className="font-semibold text-primary">1800-123-4567</span>
-            </a>
+            {contact.phone && <a href={contact.phoneHref} className="hidden sm:flex items-center gap-2 text-primary/80 hover:text-secondary transition-colors">
+              <Phone className="w-4 h-4 text-secondary" /> Need help? <span className="font-semibold text-primary">{contact.phone}</span>
+            </a>}
             <Link to="/" className="flex items-center gap-1.5 font-semibold text-primary/80 hover:text-secondary transition-colors">
               <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">Back to website</span><span className="sm:hidden">Home</span>
             </Link>

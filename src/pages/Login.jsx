@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Lock, Eye, EyeOff, Phone, ArrowLeft, HeartPulse, CalendarCheck, FileText, Inbox, Star, LayoutDashboard, BarChart3, UserCheck, AlertCircle } from 'lucide-react';
 import { setPendingSignup } from '../services/pendingSignup';
 import api, { saveSession } from '../services/api';
+import { useContact } from '../services/useSiteContent';
 import { saveCurrentUser } from '../utils/storage';
 import PincodeFields from '../components/PincodeFields';
 import { usePincode, pincodeErrors } from '../services/usePincode';
@@ -26,6 +27,7 @@ const CARE_NEEDS = [
 const MISSING = (u) => !u || u.age === undefined || u.age === null || !u.gender || String(u.phone || '').replace(/\D/g, '').length < 10 || !u.pincode;
 
 export default function Login() {
+  const contact = useContact(); // phone from Admin → Website content → Contact
   const role = 'patient';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -276,9 +278,9 @@ export default function Login() {
             <img src="/logo.png" alt="Carevaa Logo" className="h-10 w-auto object-contain mix-blend-multiply" />
           </Link>
           <div className="flex items-center gap-3 sm:gap-6 text-sm">
-            <a href="tel:18001234567" className="hidden sm:flex items-center gap-2 text-primary/80 hover:text-secondary transition-colors">
-              <Phone className="w-4 h-4 text-secondary" /> Need help? <span className="font-semibold text-primary">1800-123-4567</span>
-            </a>
+            {contact.phone && <a href={contact.phoneHref} className="hidden sm:flex items-center gap-2 text-primary/80 hover:text-secondary transition-colors">
+              <Phone className="w-4 h-4 text-secondary" /> Need help? <span className="font-semibold text-primary">{contact.phone}</span>
+            </a>}
             <Link to="/" className="flex items-center gap-1.5 font-semibold text-primary/80 hover:text-secondary transition-colors">
               <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">Back to website</span><span className="sm:hidden">Home</span>
             </Link>
