@@ -62,8 +62,9 @@ export function useContact() {
     email: c.email || '',
     hours: c.hours || '',
     address: c.address || '',
-    careersEmail: c.careersEmail || '',
-    careersPhone: c.careersPhone || '',
+    // careers uses the main Carevaa email (no separate careers mailbox)
+    careersEmail: c.email || '',
+    careersPhone: c.careersPhone || c.phone || '',
     whatsappHref: digits ? `https://wa.me/${digits}` : undefined,
     // social media pages set in Admin → Website Content → Contact details (empty ones are hidden)
     social: [

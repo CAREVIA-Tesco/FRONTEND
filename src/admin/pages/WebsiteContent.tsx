@@ -17,7 +17,7 @@ const SECTIONS: Section[] = [
   ] },
   { key: "contact", title: "Contact details", desc: "Phone, email, address and social media links shown in the header, footer, Contact Us page and call buttons. Leave a social link empty to hide its icon.", single: true, preview: "/contact", fields: [
     { name: "phone", label: "Phone number" }, { name: "email", label: "Email" }, { name: "whatsapp", label: "WhatsApp number (optional)", placeholder: "e.g. 919876543210" },
-    { name: "hours", label: "Working hours" }, { name: "address", label: "Office address" }, { name: "careersEmail", label: "Careers email" }, { name: "careersPhone", label: "Careers phone" },
+    { name: "hours", label: "Working hours" }, { name: "address", label: "Office address" }, { name: "careersPhone", label: "Careers phone (job applicants call this; leave empty to use the main phone)" },
     { name: "facebook", label: "Facebook page link", placeholder: "https://facebook.com/carevaa" }, { name: "instagram", label: "Instagram link", placeholder: "https://instagram.com/carevaa" },
     { name: "twitter", label: "X (Twitter) link", placeholder: "https://x.com/carevaa" }, { name: "linkedin", label: "LinkedIn link", placeholder: "https://linkedin.com/company/carevaa" },
     { name: "youtube", label: "YouTube link", placeholder: "https://youtube.com/@carevaa" },
