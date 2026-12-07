@@ -219,14 +219,14 @@ export const SERVICE_CONTENT = {
     title: ['Gentle Care for Your', 'Newborn & You'],
     intro: 'Trained baby care nurses and nannies help with newborn care, feeding, bathing and sleep routines – while new mothers rest and recover.',
     cta: 'Book Baby Care',
-    heroImg: '/homecare-hero.png', heroAlt: 'Baby care nurse with a newborn',
+    heroImg: '/service-baby-care.jpg', heroAlt: 'Carer gently massaging a newborn baby',
     aboutTitle: 'A Helping Hand in the First Months',
     about: [
       'The first weeks with a newborn are joyful and exhausting. A trained baby care expert takes care of the routine so the mother can rest and heal.',
       'They follow your paediatrician’s advice, keep feeding and sleep logs and teach simple baby care along the way.',
     ],
     aboutPoints: ['Trained in newborn care', '24, 12 or 6-hour duty', 'Feeding and sleep logs for parents'],
-    aboutImg: '/homecare-section.jpg',
+    aboutImg: 'https://images.unsplash.com/photo-1551934262-db2d7dd517f4?q=80&w=1200&auto=format&fit=crop',
     conditionsTitle: 'How We Care for Mother & Baby',
     conditionsSub: 'Everyday newborn care and support for new mothers',
     conditions: [
@@ -261,14 +261,14 @@ export const SERVICE_CONTENT = {
     title: ['Authentic Ayurveda,', 'at Your Home'],
     intro: 'Consult qualified Ayurveda doctors (BAMS) at home or online for natural, personalised treatment plans – with diet and lifestyle guidance.',
     cta: 'Book a Consultation',
-    heroImg: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=1200&auto=format&fit=crop', heroAlt: 'Ayurvedic wellness at home',
+    heroImg: '/service-ayurveda.jpg', heroAlt: 'Shirodhara – warm herbal oil Ayurvedic therapy',
     aboutTitle: 'Traditional Healing, Personal Care',
     about: [
       'Ayurveda looks at your body type, diet and daily routine, not just symptoms. Our Ayurveda doctors take time to understand you before suggesting treatment.',
       'You get a personalised plan with medicines, diet and lifestyle advice, recorded in your Carevaa account for follow-ups.',
     ],
     aboutPoints: ['Qualified BAMS doctors', 'Diet and lifestyle plan', 'Online or home consultation'],
-    aboutImg: '/service-homecare.png',
+    aboutImg: 'https://images.unsplash.com/photo-1492552181161-62217fc3076d?q=80&w=1200&auto=format&fit=crop',
     conditionsTitle: 'Conditions Our Ayurveda Doctors Treat',
     conditionsSub: 'Natural care for long-term and lifestyle conditions',
     conditions: [

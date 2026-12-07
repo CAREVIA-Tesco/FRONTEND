@@ -15,10 +15,10 @@ export const SERVICES = [
   { key: 'home-doctor', title: 'Home Doctor', short: 'Doctor at your doorstep', desc: 'General physicians who visit, diagnose and treat you at home.', link: '/home-doctor', img: '/doctor-hero.png', icon: House },
   { key: 'doctor-visit', title: 'General Medicine', short: 'Consult a general physician', desc: 'Expert consultations online or at the clinic, with digital prescriptions.', link: '/doctor-visit', img: '/home-hero.jpg', icon: Stethoscope },
   { key: 'care-taker', title: 'Care Taker', short: 'Elder & post-op care', desc: 'Trained attendants for elderly, post-operative and bedridden patients.', link: '/care-taker', img: '/caretaker-section.png', icon: Users },
-  { key: 'baby-care', title: 'Baby Care', short: 'Mother & baby support', desc: 'Paediatric care and daily support for newborns, babies and new mothers.', link: '/baby-care', img: '/service-homecare.png', icon: Baby },
-  { key: 'ayurveda', title: 'Ayurveda', short: 'Natural healing', desc: 'Traditional Ayurvedic consultations and therapies at your doorstep.', link: '/ayurveda', img: '/hero.png', icon: Leaf },
-  { key: 'lab-tests', title: 'Lab Tests', short: 'Home sample collection', desc: 'Blood tests and diagnostics with home sample collection and quick, accurate reports from partner labs.', link: '/services/lab-tests', img: '/service-homecare.png', icon: FlaskConical },
-  { key: 'homeopathy', title: 'Homeopathy', short: 'Holistic healing & care', desc: 'Personalized homeopathic consultations at the clinic or online.', link: '/services/homeopathy', img: '/hero.png', icon: Leaf },
+  { key: 'baby-care', title: 'Baby Care', short: 'Mother & baby support', desc: 'Paediatric care and daily support for newborns, babies and new mothers.', link: '/baby-care', img: '/service-baby-care.jpg', icon: Baby },
+  { key: 'ayurveda', title: 'Ayurveda', short: 'Natural healing', desc: 'Traditional Ayurvedic consultations and therapies at your doorstep.', link: '/ayurveda', img: '/service-ayurveda.jpg', icon: Leaf },
+  { key: 'lab-tests', title: 'Lab Tests', short: 'Home sample collection', desc: 'Blood tests and diagnostics with home sample collection and quick, accurate reports from partner labs.', link: '/services/lab-tests', img: '/service-lab-tests.jpg', icon: FlaskConical },
+  { key: 'homeopathy', title: 'Homeopathy', short: 'Holistic healing & care', desc: 'Personalized homeopathic consultations at the clinic or online.', link: '/services/homeopathy', img: '/service-homeopathy.jpg', icon: Leaf },
 ];
 
 // "doctor-visit" covers every doctor; the rest map to one provider speciality
