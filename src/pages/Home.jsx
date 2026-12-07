@@ -81,7 +81,7 @@ export default function Home() {
   const doctors = providers.filter((p) => p.isDoctor);
   const onlineFees = doctors.map((p) => p.onlineFee).filter(Boolean);
   const minOnlineFee = onlineFees.length ? Math.min(...onlineFees) : null;
-  const experts = [...doctors].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (b.experience || 0) - (a.experience || 0)).slice(0, 4);
+  const experts = [...doctors].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (b.experience || 0) - (a.experience || 0)).slice(0, 3);
   const priceFor = (key) => (key === 'doctor-visit' ? serviceStats(stats, key, true)?.minFee : serviceStats(stats, key)?.minFee);
 
   // hero: fixed values, so the first screen never changes while live data is loading
@@ -330,7 +330,7 @@ export default function Home() {
         <section id="experts" className="py-14 lg:py-24 bg-tint">
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8">
             <Heading eyebrow="Our medical team" title="Meet Our Expert Doctors" className="!mb-10" />
-            <div className="flex flex-wrap justify-center gap-5 lg:gap-8">
+            <div className="flex flex-wrap justify-center gap-5 lg:gap-8" data-testid="home-doctors">
               {experts.map((d, i) => (
                 <Reveal key={d.id} delay={i * 80} className="w-full sm:w-[calc(50%-12px)] lg:w-[380px]">
                   <div className="h-full bg-white rounded-xl px-6 sm:px-8 py-8 text-center flex flex-col items-center shadow-[0_2px_14px_color-mix(in_srgb,var(--color-primary)_4%,transparent)] hover:shadow-xl transition-shadow">
@@ -353,7 +353,7 @@ export default function Home() {
                 </Reveal>
               ))}
             </div>
-            <Reveal className="text-center mt-10"><Link to="/doctors" className="font-bold text-accent inline-flex items-center gap-2 hover:gap-3 transition-all">View all doctors <ArrowRight className="w-4 h-4" /></Link></Reveal>
+            <Reveal className="text-center mt-10"><Link to="/doctors?group=doctors" data-testid="view-all-doctors" className="inline-flex items-center gap-2 rounded-full border-2 border-accent text-accent hover:bg-accent hover:text-white px-7 py-3 font-bold transition-colors">View all doctors{doctors.length > 3 ? ` (${doctors.length})` : ''} <ArrowRight className="w-4 h-4" /></Link></Reveal>
           </div>
         </section>
       )}

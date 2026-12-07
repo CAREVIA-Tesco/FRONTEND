@@ -31,6 +31,7 @@ import VisitSummary from './pages/VisitSummary.jsx';
 import ProfessionalProfile from './pages/ProfessionalProfile.jsx';
 import CityCare from './pages/CityCare.jsx';
 import Reviews from './pages/Reviews.jsx';
+import Testimonials from './pages/Testimonials.jsx';
 import LegalPage from './pages/LegalPage.jsx';
 import ThankYou from './pages/ThankYou.jsx';
 import PatientRegistration from './pages/PatientRegistration.jsx';
@@ -73,6 +74,7 @@ export default function App() {
         <Route path="/cities/:city" element={<CityCare />} />
         <Route path="/cities/:city/:serviceKey" element={<CityCare />} />
         <Route path="/reviews" element={<Reviews />} />
+        <Route path="/testimonials" element={<Testimonials />} />
         <Route path="/thank-you" element={<ThankYou />} />
         <Route path="/visit-summary/:id" element={<VisitSummary />} />
         <Route path="/refer" element={<Navigate to="/" replace />} />

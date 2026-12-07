@@ -43,7 +43,8 @@ export default function Doctors() {
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState(params.get('city') || 'All Locations');
   const [specialty, setSpecialty] = useState(params.get('spec') || 'All Specialties');
-  const [group, setGroup] = useState('all');
+  // ?group=doctors (homepage "View all doctors") opens the Doctors tab
+  const [group, setGroup] = useState(() => (GROUPS.some(([k]) => k === params.get('group')) ? params.get('group') : 'all'));
   const [mode, setMode] = useState('any');
   const [sort, setSort] = useState('recommended');
 
@@ -160,7 +161,7 @@ export default function Doctors() {
           {loadError && <p className="bg-red-50 text-red-700 border border-red-100 rounded-2xl p-5 text-center">{loadError}</p>}
           {loading && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-80 rounded-3xl bg-white animate-pulse" />)}</div>}
           {!loading && !loadError && visible.length === 0 && (
-            <div className="bg-white rounded-3xl border border-black/[0.06] p-10 text-center">
+            <div className="bg-white rounded-3xl border border-primary/15 p-10 text-center">
               <span className="w-14 h-14 rounded-2xl bg-tint text-accent flex items-center justify-center mx-auto"><UserSearch className="w-7 h-7" /></span>
               <p className="mt-4 font-semibold text-lg">No professionals match your search</p>
               <p className="mt-1 text-gray-600">Try another location or speciality, or clear the filters.</p>
@@ -173,7 +174,7 @@ export default function Doctors() {
               const fee = lowest(doc);
               const modes = (doc.modes?.length ? doc.modes : Object.entries(offersOf(doc)).filter(([, on]) => on).map(([type]) => ({ type }))).filter((m) => MODE[m.type]);
               return (
-                <article key={doc.id} className={`group h-full flex flex-col bg-white rounded-3xl border border-black/[0.06] p-6 ${HOVER}`} data-testid="doctor-card">
+                <article key={doc.id} className={`group h-full flex flex-col bg-white rounded-3xl border border-primary/15 shadow-[0_8px_24px_-14px_color-mix(in_srgb,var(--color-primary)_30%,transparent)] p-6 ${HOVER}`} data-testid="doctor-card">
                   <div className="flex items-start gap-4">
                     <Link to={`/doctors/${doc.id}`} className="relative w-[72px] h-[72px] rounded-2xl overflow-hidden bg-[color-mix(in_srgb,var(--color-accent)_12%,white)] shrink-0 flex items-center justify-center text-xl font-bold text-accent">
                       {initials(doc.name)}

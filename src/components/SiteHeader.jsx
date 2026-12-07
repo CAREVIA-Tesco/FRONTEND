@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, Phone, Mail, ArrowRight, PhoneCall, SearchCheck, Briefcase, Stethoscope, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Menu, X, Phone, Mail, ArrowRight, PhoneCall, SearchCheck, Stethoscope, ShieldCheck } from 'lucide-react';
 import { getSessionUser } from '../services/api';
 import { useContact } from '../services/useSiteContent';
 import { useServices } from '../data/services';
@@ -79,7 +79,7 @@ export default function SiteHeader() {
               >
                 Our Services <ChevronDown className={`w-5 h-5 text-accent transition-transform ${menuOpen ? 'rotate-180' : ''}`} strokeWidth={2.5} />
               </button>
-              <div className={`absolute left-1/2 -translate-x-1/2 top-full pt-5 transition-all duration-200 ${menuOpen ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2'}`}>
+              <div className={`absolute -left-6 top-full pt-5 transition-all duration-200 ${menuOpen ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2'}`}>
                 <div className="w-[680px] bg-white rounded-2xl shadow-2xl border border-black/5 p-5">
                   <div className="grid grid-cols-2 gap-1">
                     {SERVICES.map((s) => (
@@ -92,12 +92,8 @@ export default function SiteHeader() {
                       </Link>
                     ))}
                   </div>
-                  <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2 text-sm">
-                    <Link to="/services" className="font-semibold text-primary flex items-center gap-1 hover:text-accent">View all services <ArrowRight className="w-4 h-4" /></Link>
-                    <span aria-hidden="true" />
-                    <Link to="/track" className="text-gray-600 flex items-center gap-1.5 hover:text-accent"><SearchCheck className="w-4 h-4" /> Track your request</Link>
-                    <Link to="/jobs" className="text-gray-600 flex items-center gap-1.5 justify-end hover:text-accent"><Briefcase className="w-4 h-4" /> Careers</Link>
-                    <Link to="/reviews" className="text-gray-600 flex items-center gap-1.5 hover:text-accent">Patient reviews</Link>
+                  <div className="mt-4 pt-4 border-t border-gray-100 text-sm">
+                    <Link to="/services" className="font-semibold text-primary inline-flex items-center gap-1 hover:text-accent">View all services <ArrowRight className="w-4 h-4" /></Link>
                   </div>
                 </div>
               </div>
@@ -133,6 +129,7 @@ export default function SiteHeader() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-3 xl:gap-5 min-[1440px]:gap-7 shrink-0">
+            <Link to="/track" aria-label="Track your request" title="Track your request" data-testid="header-track" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[15px] text-primary hover:text-accent transition-colors"><SearchCheck className="w-5 h-5 text-accent" /><span className="hidden xl:inline">Track request</span></Link>
             <Link to={accountLink} className="whitespace-nowrap text-[15px] text-primary hover:text-accent transition-colors">{accountLabel}</Link>
             {contact.phone && (
               <a href={contact.phoneHref} aria-label={`Call ${contact.phone}`} className="flex items-center gap-3 bg-white rounded-lg px-3 xl:px-4 py-3 shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_6%,transparent)] hover:shadow-md transition-shadow">

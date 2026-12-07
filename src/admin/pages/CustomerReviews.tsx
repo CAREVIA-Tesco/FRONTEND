@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Plus, Video, MessageSquareQuote, Pencil, Trash2, Eye, EyeOff, ExternalLink, Upload, Loader2, Film } from "lucide-react"
+import { Plus, Video, MessageSquareQuote, Pencil, Trash2, Eye, EyeOff, ExternalLink, Upload, Loader2, Film, ImagePlus, X } from "lucide-react"
 import { Button } from "../components/ui/Button"
 import { Badge } from "../components/ui/Badge"
 import { Modal } from "../components/ui/Modal"
@@ -8,11 +8,23 @@ import api, { uploadReviewVideo, reviewVideoUrl } from "../../services/api"
 import { useApi } from "../lib/useApi"
 import { inputCls, areaCls, labelCls, useNotice } from "../lib/forms"
 
-type Review = { id: string; type: "text" | "video"; name: string; place: string; text: string; videoId: string | null; videoFileName?: string; videoSize?: number; show: boolean; createdAt: string }
-type Draft = { id?: string; type: "text" | "video"; name: string; place: string; text: string; videoId: string; videoFileName: string; show: boolean }
+type Review = { id: string; type: "text" | "video"; name: string; place: string; text: string; photo?: string; videoId: string | null; videoFileName?: string; videoSize?: number; show: boolean; createdAt: string }
+type Draft = { id?: string; type: "text" | "video"; name: string; place: string; text: string; photo: string; videoId: string; videoFileName: string; show: boolean }
 
 const MAX_MB = 60
-const blank = (type: "text" | "video"): Draft => ({ type, name: "", place: "", text: "", videoId: "", videoFileName: "", show: true })
+const blank = (type: "text" | "video"): Draft => ({ type, name: "", place: "", text: "", photo: "", videoId: "", videoFileName: "", show: true })
+// customer photo: resized in the browser to a small square-ish JPEG so it loads fast on the website
+const resizePhoto = (file: File): Promise<string> => new Promise((resolve, reject) => {
+  const img = new Image()
+  img.onload = () => {
+    const max = 360, k = Math.min(1, max / Math.max(img.width, img.height))
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
+    URL.revokeObjectURL(img.src); resolve(c.toDataURL("image/jpeg", 0.82))
+  }
+  img.onerror = () => reject(new Error("This image could not be read – please choose a JPG or PNG photo."))
+  img.src = URL.createObjectURL(file)
+})
 const mb = (n?: number) => (!n ? "" : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
 
 // Admin → Customer Reviews: the reviews shown in the homepage "Happy Customers" section.
@@ -32,8 +44,15 @@ export function CustomerReviews() {
 
   const list = reviews.filter((r) => filter === "all" || r.type === filter)
   const open = (d: Draft) => { setDraft(d); setFormError(""); setProgress(null) }
-  const edit = (r: Review) => open({ id: r.id, type: r.type, name: r.name, place: r.place || "", text: r.text || "", videoId: r.videoId || "", videoFileName: r.videoFileName || "", show: r.show })
+  const edit = (r: Review) => open({ id: r.id, type: r.type, name: r.name, place: r.place || "", text: r.text || "", photo: r.photo || "", videoId: r.videoId || "", videoFileName: r.videoFileName || "", show: r.show })
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d))
+  const photoRef = useRef<HTMLInputElement>(null)
+  const pickPhoto = async (file?: File) => {
+    if (!file) return
+    setFormError("")
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { setFormError("Please choose a JPG, PNG or WebP photo."); return }
+    try { set({ photo: await resizePhoto(file) }) } catch (err: any) { setFormError(err.message) }
+  }
 
   const pickVideo = async (file?: File) => {
     if (!file) return
@@ -57,7 +76,7 @@ export function CustomerReviews() {
     if (draft.type === "text" && draft.text.trim().length < 5) { setFormError("Please enter the customer's feedback."); return }
     if (draft.type === "video" && !draft.videoId) { setFormError("Please upload the review video."); return }
     setSaving(true); setFormError("")
-    const body = { type: draft.type, name: draft.name.trim(), place: draft.place.trim(), text: draft.text.trim(), videoId: draft.videoId || undefined, show: draft.show }
+    const body = { type: draft.type, name: draft.name.trim(), place: draft.place.trim(), text: draft.text.trim(), photo: draft.photo, videoId: draft.videoId || undefined, show: draft.show }
     try {
       if (draft.id) await api.updateCustomerReview(draft.id, body)
       else await api.createCustomerReview(body)
@@ -131,7 +150,7 @@ export function CustomerReviews() {
                   {r.type === "video" ? <Badge variant="default" className="bg-slate-100"><Film className="h-3 w-3 mr-1" /> Video</Badge> : <Badge variant="default" className="bg-slate-100"><MessageSquareQuote className="h-3 w-3 mr-1" /> Text</Badge>}
                   {r.show ? <Badge variant="success">Shown</Badge> : <Badge variant="warning">Hidden</Badge>}
                 </div>
-                <p className="font-semibold text-charcoal">{r.name}{r.place ? <span className="font-normal text-muted"> · {r.place}</span> : null}</p>
+                <p className="font-semibold text-charcoal flex items-center gap-2">{r.photo && <img src={r.photo} alt="" className="w-8 h-8 rounded-full object-cover" />}<span>{r.name}</span>{r.place ? <span className="font-normal text-muted"> · {r.place}</span> : null}</p>
                 {r.text && <p className="text-sm text-muted mt-1.5 line-clamp-4">{r.text}</p>}
                 {r.type === "video" && <p className="text-xs text-muted mt-1.5">{[r.videoFileName, mb(r.videoSize)].filter(Boolean).join(" · ")}</p>}
                 <div className="mt-auto pt-4 flex flex-wrap gap-2">
@@ -155,6 +174,17 @@ export function CustomerReviews() {
             <div>
               <label htmlFor="rv-place" className={labelCls}>City or relation <span className="font-normal text-muted">(optional)</span></label>
               <input id="rv-place" className={inputCls} value={draft.place} maxLength={80} onChange={(e) => set({ place: e.target.value })} placeholder="e.g. Chennai, or Daughter of a patient" />
+            </div>
+            <div>
+              <span className={labelCls}>Customer photo <span className="font-normal text-muted">(optional)</span></span>
+              <div className="flex items-center gap-3">
+                {draft.photo
+                  ? <img src={draft.photo} alt="" className="w-14 h-14 rounded-full object-cover ring-1 ring-slate-200" />
+                  : <span className="w-14 h-14 rounded-full bg-slate-100 text-muted flex items-center justify-center"><ImagePlus className="h-5 w-5" /></span>}
+                <input ref={photoRef} id="rv-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = "" }} />
+                <Button size="sm" variant="outline" onClick={() => photoRef.current?.click()}><Upload className="mr-1.5 h-3.5 w-3.5" /> {draft.photo ? "Change photo" : "Upload photo"}</Button>
+                {draft.photo && <Button size="sm" variant="outline" className="text-red-600 hover:bg-red-50" onClick={() => set({ photo: "" })}><X className="mr-1.5 h-3.5 w-3.5" /> Remove</Button>}
+              </div>
             </div>
             {draft.type === "text" ? (
               <div>

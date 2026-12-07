@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Play, Pause, Quote } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Play, Pause, Quote } from 'lucide-react';
 import api, { reviewVideoUrl } from '../services/api';
 import { readCache, writeCache } from '../services/persistentCache';
 
 // Homepage "Happy Customers": only the text and video reviews the admin team adds in
 // Admin → Customer Reviews. The last list is remembered so the section does not jump on reload.
-function useCustomerReviews() {
+export function useCustomerReviews() {
   const [reviews, setReviews] = useState(() => readCache('customer-reviews') || []);
   const [loaded, setLoaded] = useState(() => readCache('customer-reviews') !== undefined);
   useEffect(() => {
@@ -18,9 +19,16 @@ function useCustomerReviews() {
   return { reviews, loaded };
 }
 
+// customer photo (uploaded in Admin → Customer Reviews) or the first letter of the name
+function Avatar({ r, size = 'w-12 h-12 text-lg' }) {
+  return r.photo
+    ? <img src={r.photo} alt={r.name} className={`${size} rounded-full object-cover shrink-0 ring-2 ring-white shadow-sm`} data-testid="review-photo" />
+    : <span className={`${size} rounded-full bg-gradient-to-br from-accent to-primary text-white font-bold flex items-center justify-center shrink-0`} aria-hidden="true">{initial(r.name)}</span>;
+}
+
 const initial = (name = '') => String(name).trim().charAt(0).toUpperCase() || '★';
 
-function TextReviewCard({ r }) {
+export function TextReviewCard({ r }) {
   const [open, setOpen] = useState(false);
   const long = String(r.text || '').length > 220;
   return (
@@ -30,7 +38,7 @@ function TextReviewCard({ r }) {
       <blockquote className={`relative mt-4 text-[15px] lg:text-[16px] leading-[1.75] text-gray-700 ${open ? '' : 'line-clamp-6'}`}>“{r.text}”</blockquote>
       {long && <button type="button" onClick={() => setOpen(!open)} className="self-start mt-2 font-semibold text-accent underline underline-offset-4 text-[14px]">{open ? 'Read less' : 'Read more'}</button>}
       <figcaption className="mt-auto pt-6 flex items-center gap-3.5">
-        <span className="w-12 h-12 rounded-full bg-gradient-to-br from-accent to-primary text-white text-lg font-bold flex items-center justify-center shrink-0" aria-hidden="true">{initial(r.name)}</span>
+        <Avatar r={r} />
         <span className="min-w-0">
           <span className="block font-bold text-primary text-[16px] truncate">{r.name}</span>
           <span className="block text-[13px] text-gray-500 truncate">{r.place || 'Carevaa customer'}</span>
@@ -41,7 +49,7 @@ function TextReviewCard({ r }) {
 }
 
 // a video review: big play / pause button over the video, and the usual controls while it plays
-function VideoReviewCard({ r, playing, onPlay }) {
+export function VideoReviewCard({ r, playing, onPlay }) {
   const ref = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   useEffect(() => { if (playing !== r.id && ref.current && !ref.current.paused) ref.current.pause(); }, [playing, r.id]);
@@ -75,90 +83,51 @@ function VideoReviewCard({ r, playing, onPlay }) {
         )}
       </div>
       <figcaption className="p-4 sm:p-5">
-        <span className="block font-bold text-primary text-[16px] truncate">{r.name}</span>
-        <span className="block text-[13px] text-gray-500 truncate">{r.place || 'Carevaa customer'}</span>
+        <span className="flex items-center gap-3">
+          {r.photo && <Avatar r={r} size="w-10 h-10 text-base" />}
+          <span className="min-w-0">
+            <span className="block font-bold text-primary text-[16px] truncate">{r.name}</span>
+            <span className="block text-[13px] text-gray-500 truncate">{r.place || 'Carevaa customer'}</span>
+          </span>
+        </span>
         {r.text && <span className="block mt-2 text-[14px] leading-relaxed text-gray-700 line-clamp-3">“{r.text}”</span>}
       </figcaption>
     </figure>
   );
 }
 
+// all published reviews, text and video, in the admin's order – one grid used by the homepage (first 3)
+// and by the /testimonials page (all of them)
+export function ReviewGrid({ reviews }) {
+  const [playing, setPlaying] = useState(null);
+  return (
+    <div className={`grid gap-5 lg:gap-7 sm:grid-cols-2 lg:grid-cols-3 ${reviews.length < 3 ? 'lg:flex lg:justify-center' : ''}`} data-testid="review-grid">
+      {reviews.map((r) => (
+        <div key={r.id} className={reviews.length < 3 ? 'lg:w-[380px]' : ''} data-testid="testimonial">
+          {r.type === 'video' ? <VideoReviewCard r={r} playing={playing} onPlay={setPlaying} /> : <TextReviewCard r={r} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const publishedReviews = (reviews) => reviews.filter((r) => (r.type === 'text' && r.text) || (r.type === 'video' && r.videoId));
+
+// Homepage "Happy Customers": the first 3 reviews from Admin → Customer Reviews and a link to all of them
 export default function HappyCustomers({ Heading }) {
   const { reviews } = useCustomerReviews();
-  const texts = reviews.filter((r) => r.type === 'text' && r.text);
-  const videos = reviews.filter((r) => r.type === 'video' && r.videoId);
-  const [playing, setPlaying] = useState(null);
-
-  // text reviews slider: 1 / 2 / 3 per view
-  const [perView, setPerView] = useState(3);
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    const fit = () => setPerView(window.innerWidth < 640 ? 1 : window.innerWidth < 1024 ? 2 : 3);
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
-  const maxSlide = Math.max(0, texts.length - perView);
-  useEffect(() => { setSlide((s) => Math.min(s, maxSlide)); }, [maxSlide]);
-  useEffect(() => {
-    if (maxSlide === 0 || paused) return undefined;
-    const t = setInterval(() => setSlide((s) => (s >= maxSlide ? 0 : s + 1)), 6500);
-    return () => clearInterval(t);
-  }, [maxSlide, paused]);
-  // swipe on phones
-  const touch = useRef(null);
-  const onTouchStart = (e) => { touch.current = e.touches[0].clientX; };
-  const onTouchEnd = (e) => {
-    if (touch.current === null) return;
-    const dx = e.changedTouches[0].clientX - touch.current;
-    touch.current = null;
-    if (Math.abs(dx) < 40) return;
-    setSlide((s) => (dx < 0 ? (s >= maxSlide ? 0 : s + 1) : (s <= 0 ? maxSlide : s - 1)));
-  };
-
-  if (!texts.length && !videos.length) return null;
-
+  const all = publishedReviews(reviews);
+  if (!all.length) return null;
   return (
     <section id="testimonials" className="py-14 lg:py-24 bg-gradient-to-b from-white via-tint/60 to-white" data-testid="happy-customers">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8">
         <Heading eyebrow="Patient stories" title="Happy Customers" desc="Real stories from the families we care for – hear, in their own words, what Carevaa means to them." />
-
-        {videos.length > 0 && (
-          <div className="mb-12 lg:mb-14">
-            <p className="text-[12px] font-bold tracking-[0.16em] uppercase text-accent mb-4 text-center">Watch their stories</p>
-            {/* phones: swipe sideways; larger screens: a grid */}
-            <div className={`flex gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-5 px-5 pb-2 sm:mx-0 sm:px-0 sm:overflow-visible ${videos.length >= 4 ? 'sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'sm:flex-wrap sm:justify-center'}`}>
-              {videos.map((r) => (
-                <div key={r.id} className={`snap-start shrink-0 w-[78%] ${videos.length >= 4 ? 'sm:w-auto' : 'sm:w-[300px] lg:w-[320px]'}`}><VideoReviewCard r={r} playing={playing} onPlay={setPlaying} /></div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {texts.length > 0 && (
-          <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-            <div className="overflow-hidden -mx-3 py-2" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-              <div className={`flex ${texts.length < perView ? 'justify-center' : ''} transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" `} style={{ transform: `translateX(-${(slide * 100) / perView}%)` }}>
-                {texts.map((r) => (
-                  <div key={r.id} className="shrink-0 px-3" style={{ width: `${100 / perView}%` }}><TextReviewCard r={r} /></div>
-                ))}
-              </div>
-            </div>
-            {maxSlide > 0 && (
-              <>
-                <button type="button" aria-label="Previous review" onClick={() => setSlide((s) => (s <= 0 ? maxSlide : s - 1))} className="hidden sm:flex absolute -left-2 lg:-left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white border border-black/10 shadow-lg text-accent items-center justify-center hover:bg-accent hover:text-white transition-colors"><ChevronLeft className="w-6 h-6" /></button>
-                <button type="button" aria-label="Next review" onClick={() => setSlide((s) => (s >= maxSlide ? 0 : s + 1))} className="hidden sm:flex absolute -right-2 lg:-right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white border border-black/10 shadow-lg text-accent items-center justify-center hover:bg-accent hover:text-white transition-colors"><ChevronRight className="w-6 h-6" /></button>
-                <div className="flex justify-center gap-2 mt-6" role="tablist" aria-label="Choose reviews">
-                  {Array.from({ length: maxSlide + 1 }, (_, i) => (
-                    <button key={i} type="button" role="tab" aria-selected={slide === i} aria-label={`Show reviews ${i + 1}`} onClick={() => setSlide(i)} className={`h-2 rounded-full transition-all ${slide === i ? 'w-7 bg-accent' : 'w-2 bg-primary/20 hover:bg-primary/35'}`} />
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
+        <ReviewGrid reviews={all.slice(0, 3)} />
+        <div className="text-center mt-10">
+          <Link to="/testimonials" className="inline-flex items-center gap-2 rounded-full border-2 border-accent text-accent hover:bg-accent hover:text-white px-7 py-3 font-bold transition-colors" data-testid="view-all-testimonials">
+            View all testimonials{all.length > 3 ? ` (${all.length})` : ''} <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );

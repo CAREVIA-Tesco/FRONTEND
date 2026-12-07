@@ -16,6 +16,7 @@ export default function SiteFooter() {
     ['/contact', 'Contact Us'],
     ['/track', 'Track Your Request'],
     ['/reviews', 'Patient Reviews'],
+    ['/testimonials', 'Testimonials'],
     ['/jobs', 'Careers'],
     ['/blog', 'Blogs'],
     ['/doctors', 'Find Doctors'],
