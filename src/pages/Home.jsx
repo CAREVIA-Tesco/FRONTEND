@@ -261,7 +261,7 @@ export default function Home() {
             {steps.map((s, i) => (
               <Reveal key={s.title} delay={i * 100} className="w-[80%] shrink-0 snap-start sm:w-auto">
                 <div className="relative h-full rounded-2xl border border-white/10 bg-white/[0.04] p-6 lg:p-7 overflow-hidden hover:bg-white/[0.07] transition-colors">
-                  <span className="absolute -top-3 right-4 font-poppins font-bold text-[96px] leading-none text-white/[0.06] select-none" aria-hidden="true">{i + 1}</span>
+                  <span className="absolute top-4 right-5 font-poppins font-bold text-[64px] sm:text-[80px] leading-none text-white/[0.07] select-none" aria-hidden="true">{i + 1}</span>
                   <span className="relative w-14 h-14 rounded-xl bg-on-deep/10 border border-white/10 flex items-center justify-center text-on-deep mb-6"><s.icon className="w-6 h-6" /></span>
                   <h3 className="relative text-white font-bold text-lg xl:text-[19px] mb-2.5">{s.title}</h3>
                   <p className="relative text-white/70 text-[15px] leading-relaxed">{s.desc}</p>
@@ -410,13 +410,13 @@ export default function Home() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {states.map(([state, names], i) => (
                 <Reveal key={state} delay={i * 70}>
-                  <div className="h-full rounded-xl border border-black/[0.07] p-4 sm:p-6 hover:border-accent/40 transition-colors">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-bold text-primary text-lg">{state}</h3>
-                      <span className="text-xs font-bold bg-mint text-accent rounded-full px-2.5 py-1">{names.length}</span>
+                  <div className="h-full rounded-xl border border-primary/15 shadow-[0_6px_18px_-12px_color-mix(in_srgb,var(--color-primary)_25%,transparent)] p-4 sm:p-6 hover:border-accent/40 transition-colors">
+                    <div className="mb-4">
+                      <h3 className="font-bold text-primary text-base sm:text-lg leading-snug">{state}</h3>
+                      <span className="mt-1.5 inline-flex items-center text-[11.5px] sm:text-xs font-bold bg-mint text-accent rounded-full px-2.5 py-0.5">{names.length} {names.length === 1 ? 'city' : 'cities'}</span>
                     </div>
                     <ul className="space-y-2">
-                      {names.map((n) => <li key={n}><Link to={`/cities/${encodeURIComponent(n)}`} className="flex items-center gap-2 text-gray-600 text-sm sm:text-base hover:text-accent"><MapPin className="w-4 h-4 text-accent" />{n}</Link></li>)}
+                      {names.map((n) => <li key={n}><Link to={`/cities/${encodeURIComponent(n)}`} className="flex items-start gap-2 text-gray-600 text-sm sm:text-base leading-snug hover:text-accent"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-accent" /><span className="min-w-0 break-words">{n}</span></Link></li>)}
                     </ul>
                   </div>
                 </Reveal>
