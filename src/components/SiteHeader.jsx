@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, Phone, ArrowRight, PhoneCall, SearchCheck, Briefcase, Stethoscope, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Menu, X, Phone, Mail, ArrowRight, PhoneCall, SearchCheck, Briefcase, Stethoscope, ShieldCheck } from 'lucide-react';
 import { getSessionUser } from '../services/api';
 import { useContact } from '../services/useSiteContent';
 import { useServices } from '../data/services';
@@ -190,6 +190,23 @@ export default function SiteHeader() {
               <button type="button" onClick={() => { setMobileOpen(false); setCallbackOpen(true); }} className="border-2 border-accent text-accent py-3 rounded-lg font-semibold">Request Callback</button>
               <button type="button" onClick={() => { setMobileOpen(false); bookNow(); }} className="bg-secondary text-white py-3 rounded-lg font-bold">Book Now</button>
             </div>
+            {(contact.phone || contact.email) && (
+              <div className="mt-4 rounded-xl bg-tint/70 border border-line-soft p-4 space-y-3" data-testid="mobile-menu-contact">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Talk to us</p>
+                {contact.phone && (
+                  <a href={contact.phoneHref} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 text-primary font-bold">
+                    <span className="w-9 h-9 rounded-lg bg-white text-accent flex items-center justify-center shadow-sm shrink-0"><Phone className="w-4 h-4 fill-accent" /></span>
+                    <span className="break-all">{contact.phone}</span>
+                  </a>
+                )}
+                {contact.email && (
+                  <a href={`mailto:${contact.email}`} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 text-primary font-semibold">
+                    <span className="w-9 h-9 rounded-lg bg-white text-accent flex items-center justify-center shadow-sm shrink-0"><Mail className="w-4 h-4" /></span>
+                    <span className="break-all">{contact.email}</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </header>
