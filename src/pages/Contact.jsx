@@ -7,6 +7,7 @@ import EnquiryForm from '../components/EnquiryForm';
 import Reveal from '../components/Reveal';
 import { useBookNow } from '../components/BookNow';
 import { useContact, useSiteContent } from '../services/useSiteContent';
+import SocialLinks from '../components/SocialLinks';
 
 const TONES = [
   { soft: 'bg-[color-mix(in_srgb,var(--color-accent)_12%,white)]', icon: 'bg-accent text-white' },
@@ -85,6 +86,12 @@ export default function Contact() {
               );
             })}
           </div>
+          {contact.social.length > 0 && (
+            <div className="max-w-7xl mx-auto mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-3" data-testid="contact-social">
+              <p className="text-[13px] font-semibold uppercase tracking-wider text-gray-500">Follow Carevaa</p>
+              <SocialLinks links={contact.social} />
+            </div>
+          )}
         </section>
       )}
 

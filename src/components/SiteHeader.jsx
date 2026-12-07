@@ -6,6 +6,7 @@ import { useContact } from '../services/useSiteContent';
 import { useServices } from '../data/services';
 import BookingModal from './BookingModal';
 import EnquiryModal from './EnquiryModal';
+import SocialLinks from './SocialLinks';
 import { useBookNow } from './BookNow';
 
 // Public website header (Portea-style: cream bar, services menu, phone box, orange Book Now).
@@ -190,7 +191,7 @@ export default function SiteHeader() {
               <button type="button" onClick={() => { setMobileOpen(false); setCallbackOpen(true); }} className="border-2 border-accent text-accent py-3 rounded-lg font-semibold">Request Callback</button>
               <button type="button" onClick={() => { setMobileOpen(false); bookNow(); }} className="bg-secondary text-white py-3 rounded-lg font-bold">Book Now</button>
             </div>
-            {(contact.phone || contact.email) && (
+            {(contact.phone || contact.email || contact.social.length > 0) && (
               <div className="mt-4 rounded-xl bg-tint/70 border border-line-soft p-4 space-y-3" data-testid="mobile-menu-contact">
                 <p className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Talk to us</p>
                 {contact.phone && (
@@ -205,6 +206,7 @@ export default function SiteHeader() {
                     <span className="break-all">{contact.email}</span>
                   </a>
                 )}
+                {contact.social.length > 0 && <SocialLinks links={contact.social} className="pt-1" />}
               </div>
             )}
           </div>
