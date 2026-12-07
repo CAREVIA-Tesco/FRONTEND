@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Phone, PhoneCall, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Plus, Minus, MapPin,
   ShieldCheck, Clock, Wallet, RotateCcw, ClipboardCheck, House, Activity, MessageCircleMore, ArrowUpRight,
-  Handshake, UserCheck, CalendarCheck, TrendingUp, Stethoscope, Building2, Users,
+  Handshake, UserCheck, SearchCheck, CalendarCheck, TrendingUp, Stethoscope, Building2, Users,
 } from 'lucide-react';
 
 import SiteHeader from '../components/SiteHeader';
@@ -178,6 +178,12 @@ export default function Home() {
                   </button>
                 </div>
               </div>
+              <p className="mt-4 text-[14.5px] text-gray-600" data-testid="hero-track">
+                Already booked?{' '}
+                <Link to="/track" className="inline-flex items-center gap-1.5 font-semibold text-accent hover:text-secondary underline-offset-4 hover:underline">
+                  <SearchCheck className="w-4 h-4" /> Track your request <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </p>
 
             </Reveal>
           </div>

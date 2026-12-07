@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, Phone, Mail, ArrowRight, PhoneCall, SearchCheck, Stethoscope, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Menu, X, Phone, Mail, ArrowRight, PhoneCall, Stethoscope, ShieldCheck } from 'lucide-react';
 import { getSessionUser } from '../services/api';
 import { useContact } from '../services/useSiteContent';
 import { useServices } from '../data/services';
@@ -129,7 +129,6 @@ export default function SiteHeader() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-3 xl:gap-5 min-[1440px]:gap-7 shrink-0">
-            <Link to="/track" aria-label="Track your request" title="Track your request" data-testid="header-track" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[15px] text-primary hover:text-accent transition-colors"><SearchCheck className="w-5 h-5 text-accent" /><span className="hidden xl:inline">Track request</span></Link>
             <Link to={accountLink} className="whitespace-nowrap text-[15px] text-primary hover:text-accent transition-colors">{accountLabel}</Link>
             {contact.phone && (
               <a href={contact.phoneHref} aria-label={`Call ${contact.phone}`} className="flex items-center gap-3 bg-white rounded-lg px-3 xl:px-4 py-3 shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_6%,transparent)] hover:shadow-md transition-shadow">
