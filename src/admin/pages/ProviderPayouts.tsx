@@ -98,7 +98,7 @@ export function ProviderPayouts() {
           )}
           {payouts.map((p: any) => (
           <TableRow key={p.providerId}>
-            <TableCell className="font-medium">{p.provider}</TableCell>
+            <TableCell className="font-medium">{p.provider}{p.requested > 0 && <span className="block text-xs font-semibold text-amber-700">Payout requested: {inr(p.requested)}</span>}</TableCell>
             <TableCell>{p.appointments}</TableCell>
             <TableCell>{inr(p.gross)}</TableCell>
             <TableCell className="text-error">-{inr(p.commission)}</TableCell>

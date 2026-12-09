@@ -101,6 +101,7 @@ export function ProviderProfile() {
                 <p className="text-brand-600 font-medium text-sm mt-1">{p.specialization || p.spec}</p>
                 <div className="mt-3 flex gap-2">
                   {statusBadge}
+                  {p.availability && <Badge variant={p.availability.online ? "success" : "default"} data-testid="admin-online">{p.availability.online ? "Online" : "Offline"}</Badge>}
                 </div>
               </div>
               
@@ -456,7 +457,7 @@ export function ProviderProfile() {
             <Card>
               <CardContent className="p-6">
                 <h3 className="text-lg font-bold text-charcoal mb-1">Verification details</h3>
-                <p className="text-sm text-muted mb-4">What the professional entered during onboarding. Check the originals (registration certificate, ID) before approving – document upload is not part of the app yet.</p>
+                <p className="text-sm text-muted mb-4">What the professional entered during onboarding. Certificates they upload from their dashboard are listed below for you to verify.</p>
                 <div className="space-y-3">
                   {(p.profession === "Lab Centre" ? [
                     { name: "Laboratory licence number", value: p.registrationNumber ? `${p.registrationNumber}${p.registrationCouncil ? ` · ${p.registrationCouncil}` : ""}` : "" },
@@ -507,6 +508,7 @@ export function ProviderProfile() {
               </CardContent>
             </Card>
           )}
+          {activeTab === 'Documents' && <UploadedDocuments providerId={id as string} docs={p.documents || []} onChanged={load} />}
 
           {activeTab === 'Appointments' && (
              <div className="space-y-6">
@@ -773,5 +775,55 @@ function ShieldCheck(props: any) {
       <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-3 5.99-4.99a1 1 0 0 1 1.02 0C13 2 15 4 17 5a1 1 0 0 1 1 1z" />
       <path d="m9 12 2 2 4-4" />
     </svg>
+  )
+}
+
+// Certificates uploaded from the partner dashboard (Documents): view, verify or reject with a reason
+function UploadedDocuments({ providerId, docs, onChanged }: { providerId: string; docs: any[]; onChanged: () => void }) {
+  const [msg, setMsg] = useState("")
+  const [busy, setBusy] = useState("")
+  const view = async (d: any) => {
+    try {
+      const r: any = await api.adminDocumentFile(providerId, d.id)
+      const w = window.open("", "_blank")
+      if (w) { w.document.title = d.kind; w.document.body.style.margin = "0"; w.document.body.innerHTML = r.mime === "application/pdf" ? `<iframe src="${r.file}" style="border:0;width:100%;height:100vh"></iframe>` : `<img src="${r.file}" style="max-width:100%">` }
+    } catch (e: any) { setMsg(e.message) }
+  }
+  const review = async (d: any, status: string) => {
+    let note = ""
+    if (status === "Rejected") { note = window.prompt(`Why is "${d.kind}" not accepted? The professional will see this.`) || ""; if (!note.trim()) return }
+    setBusy(d.id); setMsg("")
+    try { await api.reviewDocument(providerId, d.id, { status, note }); onChanged() } catch (e: any) { setMsg(e.message) } finally { setBusy("") }
+  }
+  const tone = (s: string) => (s === "Verified" ? "success" : s === "Rejected" ? "error" : "warning") as any
+  return (
+    <Card className="mt-6">
+      <CardContent className="p-6" data-testid="admin-uploaded-docs">
+        <h3 className="text-lg font-bold text-charcoal mb-1">Uploaded documents</h3>
+        <p className="text-sm text-muted mb-4">Uploaded by the professional from their dashboard. Verify each one, or reject it with a reason so they can upload it again.</p>
+        {msg && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">{msg}</p>}
+        {docs.length === 0 ? <p className="text-sm text-muted">No documents uploaded yet.</p> : (
+          <div className="space-y-3">
+            {docs.slice().reverse().map((d: any) => (
+              <div key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border border-slate-200 rounded-xl">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 bg-slate-100 rounded-lg flex items-center justify-center shrink-0"><FileText className="h-5 w-5 text-muted" /></div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm text-charcoal">{d.kind}</p>
+                    <p className="text-xs text-muted truncate">{d.fileName} · {fmtDate(d.uploadedAt)}{d.status === "Rejected" && d.note ? ` · Reason: ${d.note}` : ""}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant={tone(d.status)}>{d.status === "Pending" ? "To verify" : d.status}</Badge>
+                  <Button size="sm" variant="outline" onClick={() => view(d)}>View</Button>
+                  {d.status !== "Verified" && <Button size="sm" disabled={busy === d.id} onClick={() => review(d, "Verified")}>Verify</Button>}
+                  {d.status !== "Rejected" && <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => review(d, "Rejected")}>Reject</Button>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }

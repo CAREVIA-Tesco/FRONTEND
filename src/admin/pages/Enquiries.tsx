@@ -9,7 +9,7 @@ import { useApi, downloadCsv } from "../lib/useApi"
 import { DispatchPanel } from "../components/DispatchPanel"
 
 const STATUSES = ["New", "Contacted", "Scheduled", "Converted", "Closed"]
-const TYPES: Record<string, string> = { booking: "Book Now", callback: "Callback", plan: "Care plan", requirement: "Requirement", contact: "Contact", partner: "Partner", referral: "Referral" }
+const TYPES: Record<string, string> = { booking: "Book Now", callback: "Callback", plan: "Care plan", requirement: "Requirement", contact: "Contact", partner: "Partner", referral: "Referral", support: "Partner support" }
 const BADGE: Record<string, "warning" | "info" | "default" | "success"> = { New: "warning", Contacted: "info", Scheduled: "info", Converted: "success", Closed: "default" }
 const fmt = (d: string) => new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true })
 
@@ -191,7 +191,7 @@ export function Enquiries() {
                   </select>
                 </label>
                 <label className="block text-sm">
-                  <span className="text-muted text-xs">Message to customer (shown on their tracking page)</span>
+                  <span className="text-muted text-xs">{selected.type === "support" ? "Reply to the professional (shown in their Help & Support)" : "Message to customer (shown on their tracking page)"}</span>
                   <input value={form.publicNote} onChange={(e) => setForm({ ...form, publicNote: e.target.value })} placeholder="e.g. Physio visit fixed for Monday 10 AM" className="mt-1 w-full h-10 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </label>
                 <label className="block text-sm">

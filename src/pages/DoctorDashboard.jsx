@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
-  LayoutDashboard, User, Calendar, BarChart3, Star,
-  Settings, Search, TrendingUp, Users,
+  LayoutDashboard, User, Calendar, Star,
+  Search, TrendingUp, Users,
   Activity, CheckCircle, ChevronDown, X, MapPin, Phone, CalendarCheck
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,11 +9,18 @@ import api, { getSessionUser, logout } from '../services/api';
 import DoctorRequests from '../components/DoctorRequests';
 import DashboardShell from '../components/DashboardShell';
 import { AnalyticsTab, ReviewsTab, SettingsTab } from '../components/DoctorTabs';
-import { Inbox, MessageCircle, Stethoscope, ClipboardList } from 'lucide-react';
+import { Inbox, MessageCircle, Stethoscope } from 'lucide-react';
 import PatientVisits, { ClinicSummaryStrip } from '../components/PatientVisits';
 import ConsultationSettings from '../components/ConsultationSettings';
 import { generateSlots } from '../services/consultation';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, Landmark, Hourglass, Activity as ActivityIcon, XCircle, Repeat } from 'lucide-react';
+import { partnerNav, tabFor, lookOf, savedService, saveService, defaultServiceFor } from '../data/partnerServices';
+import { PartnerOverview, AvailabilityToggle, ServiceSwitcher } from '../components/partner/Overview';
+import { PartnerBookings, AttendanceTab } from '../components/partner/Bookings';
+import EarningsTab from '../components/partner/Earnings';
+import CustomersTab from '../components/partner/Customers';
+import DocumentsTab from '../components/partner/Documents';
+import SupportTab, { NotificationsTab } from '../components/partner/Support';
 
 const STATUS_STYLE = { Waiting: 'bg-amber-100 text-amber-800', Confirmed: 'bg-blue-100 text-blue-700', Completed: 'bg-green-100 text-green-700', Cancelled: 'bg-gray-200 text-gray-700' };
 const DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -30,14 +37,20 @@ export default function DoctorDashboard() {
   const navigate = useNavigate();
   // notifications open a tab with ?tab=…  (the parameter is removed once used, so the same link works again)
   const [tabParams, setTabParams] = useSearchParams();
+  // Service-based dashboard: the services this professional registered for (from the server) and the one shown
+  const [services, setServices] = React.useState([]);
+  const [activeService, setActiveService] = React.useState('');
+  const [overview, setOverview] = React.useState(null);
+  const serviceInfo = services.find((x) => x.key === activeService) || null;
+  const isDoctorDash = !activeService || activeService === 'doctor';
   React.useEffect(() => {
     const t = tabParams.get('tab');
-    if (!t) return;
-    setActiveTab(t);
+    if (!t || !activeService) return;
+    setActiveTab(tabFor(activeService, t));
     const next = new URLSearchParams(tabParams);
     next.delete('tab');
     setTabParams(next, { replace: true });
-  }, [tabParams]);
+  }, [tabParams, activeService]);
   const [profile, setProfile] = React.useState(null);
   const [allAppointments, setAllAppointments] = React.useState([]);
   const [loadError, setLoadError] = React.useState('');
@@ -51,11 +64,30 @@ export default function DoctorDashboard() {
   const [customDate, setCustomDate] = React.useState(null);
   const [pastRange, setPastRange] = React.useState('Last 30 Days');
 
+  const loadOverview = React.useCallback((key) => api.partnerOverview(key)
+    .then((o) => { setOverview(o); setServices(o.services || []); return o; })
+    .catch(() => null), []);
   const loadAppointments = React.useCallback(() => {
-    api.getAppointments()
-      .then((data) => setAllAppointments(data.appointments || []))
+    if (!activeService) return;
+    api.getAppointments({ service: activeService })
+      .then((data) => {
+        // a booking is a follow-up when the same patient already had a completed visit before it
+        const list = data.appointments || [];
+        const who = (a) => a.patientId || String(a.phone || '').replace(/\D/g, '').slice(-10) || a.patient;
+        const done = list.filter((a) => a.status === 'Completed');
+        setAllAppointments(list.map((a) => ({ ...a, followUp: (a.status === 'Waiting' || a.status === 'Confirmed') && done.some((d) => who(d) === who(a) && new Date(d.scheduledAt) < new Date(a.scheduledAt)) })));
+      })
       .catch((err) => setLoadError(err.message));
-  }, []);
+    loadOverview(activeService);
+  }, [activeService, loadOverview]);
+  React.useEffect(() => { loadAppointments(); }, [loadAppointments]);
+  const switchService = (key) => {
+    if (!key || key === activeService) return;
+    saveService(key);
+    setAllAppointments([]);
+    setActiveService(key);
+    setActiveTab((t) => tabFor(key, t));
+  };
 
   // Only doctors can open this dashboard
   React.useEffect(() => {
@@ -65,11 +97,19 @@ export default function DoctorDashboard() {
       .then(({ provider }) => {
         if (!provider) { navigate('/professional/onboarding'); return; }
         setProfile(provider);
+        // which dashboard to open: the last one used (if still registered), else the main registered service
+        const remembered = savedService();
+        loadOverview(remembered || undefined).then((o) => {
+          if (!o && remembered) { saveService(''); return loadOverview().then((o2) => setActiveService(o2?.service?.key || defaultServiceFor(provider.profession))); }
+          if (!o) { setActiveService(defaultServiceFor(provider.profession)); return null; }
+          const keys = (o?.services || []).map((x) => x.key);
+          setActiveService(keys.includes(o?.service?.key) ? o.service.key : keys[0] || 'doctor');
+          return null;
+        });
         api.openRequests().then((d) => setOpenRequestCount((d.requests || []).length)).catch(() => {});
         api.getReviews({ providerId: provider.id, limit: 3 }).then((d) => setMyReviews(d.reviews || [])).catch(() => {});
       })
       .catch((err) => { setLoadError(err.message); if (err.status === 401) navigate('/doctor'); });
-    loadAppointments();
   }, []);
 
   const matchesSearch = (app) => {
@@ -239,40 +279,47 @@ export default function DoctorDashboard() {
 
 
   const requestBadge = requestTotal ?? (openRequestCount + allAppointments.filter((a) => a.status === 'Waiting').length);
-  const DOCTOR_NAV = [
-    { key: 'Dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { key: 'My Profile', label: 'My Profile', icon: User },
-    { key: 'Appointments', label: 'Appointments', icon: Calendar },
-    { key: 'Availability', label: 'Availability', icon: CalendarClock },
-    { key: 'Care Requests', label: 'Care Requests', icon: Inbox, badge: requestBadge },
-    { key: 'Patient Visits', label: 'Patient Visits', icon: ClipboardList },
-    { key: 'Analytics', label: 'Analytics', icon: BarChart3 },
-    { key: 'Reviews', label: 'Reviews', icon: Star },
-    { key: 'Settings', label: 'Settings', icon: Settings },
-  ];
+  // the menu follows the registered service: doctors keep their dashboard, care services get theirs
+  const DOCTOR_NAV = partnerNav(serviceInfo || { key: activeService || 'doctor' }, { requestBadge, profile });
+  const navKeys = DOCTOR_NAV.map((n) => n.key).join('|');
+  // a tab that does not belong to this service (e.g. after switching) falls back to the dashboard
+  React.useEffect(() => {
+    if (activeService && !navKeys.split('|').includes(activeTab)) setActiveTab('Dashboard');
+  }, [activeService, activeTab, navKeys]);
+  const look = lookOf(activeService);
+  const setOnline = (online) => setOverview((o) => (o ? { ...o, availability: { ...o.availability, online } } : o));
+  const ov = overview?.stats || {};
+  const oe = overview?.earnings || {};
   return (
     <DashboardShell
-      roleLabel="Professional dashboard"
+      roleLabel={serviceInfo ? `${serviceInfo.key === 'doctor' ? 'Doctor' : serviceInfo.label} dashboard` : 'Professional dashboard'}
       nav={DOCTOR_NAV}
       active={activeTab}
       onSelect={setActiveTab}
       onLogout={handleLogout}
       user={{ name: profile?.name || getSessionUser()?.name || 'Doctor', sub: profile?.spec || 'Healthcare professional', img: profile?.img }}
-      title={activeTab}
+      title={DOCTOR_NAV.find((n) => n.key === activeTab)?.label || activeTab}
+      headerActions={overview ? <AvailabilityToggle compact value={overview.availability?.online} onChange={setOnline} /> : null}
       headerCenter={
         <div className="hidden md:flex items-center relative w-full max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 text-primary/40" />
           <input
             type="text"
             value={dashboardSearch}
-            onChange={(e) => { setDashboardSearch(e.target.value); if (e.target.value) setActiveTab('Appointments'); }}
-            placeholder="Search patients, appointments..."
+            onChange={(e) => { setDashboardSearch(e.target.value); if (e.target.value) setActiveTab(isDoctorDash ? 'Appointments' : 'Bookings'); }}
+            placeholder={isDoctorDash ? 'Search patients, appointments...' : `Search ${look.people.toLowerCase()}, ${look.bookings.toLowerCase()}...`}
             className="w-full h-10 pl-10 pr-4 bg-tint border border-line-soft rounded-xl outline-none focus:ring-4 focus:ring-secondary/15 focus:border-secondary focus:bg-white transition text-sm"
           />
         </div>
       }
     >
           <div className="max-w-7xl space-y-8">
+            {services.length > 1 && (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-[12.5px] font-semibold text-primary/55">Your services:</span>
+                <ServiceSwitcher services={services} active={activeService} onChange={switchService} />
+              </div>
+            )}
             {profile && profile.status !== 'ACTIVE' && (
               <div data-testid="approval-banner" className={`rounded-2xl px-5 py-4 text-[14px] border ${profile.status === 'PENDING' ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-red-50 border-red-200 text-red-800'}`}>
                 <p className="font-semibold">{profile.status === 'PENDING' ? 'Your profile is waiting for approval' : profile.status === 'REJECTED' ? 'Your registration was not approved' : 'Your profile is paused'}</p>
@@ -283,7 +330,17 @@ export default function DoctorDashboard() {
                     : 'Your profile is hidden from the website. Please contact the Carevaa team.'}</p>
               </div>
             )}
-            {activeTab === 'Dashboard' && (
+            {!isDoctorDash && activeTab === 'Dashboard' && (
+              <PartnerOverview overview={overview} appointments={allAppointments} service={serviceInfo} profile={profile} onOpen={setActiveTab} onChanged={loadAppointments} onAvailability={setOnline} />
+            )}
+            {!isDoctorDash && activeTab === 'Bookings' && <PartnerBookings appointments={allAppointments} service={serviceInfo} onChanged={loadAppointments} search={dashboardSearch} />}
+            {!isDoctorDash && activeTab === 'Shifts & Attendance' && <AttendanceTab appointments={allAppointments} service={serviceInfo} onChanged={loadAppointments} />}
+            {activeTab === (isDoctorDash ? 'Patient History' : 'Customers') && serviceInfo && <CustomersTab service={serviceInfo} />}
+            {activeTab === 'Earnings & Payouts' && <EarningsTab onChanged={loadAppointments} />}
+            {activeTab === 'Documents' && <DocumentsTab onNavigateProfile={() => navigate('/professional/onboarding')} />}
+            {activeTab === 'Help & Support' && <SupportTab service={serviceInfo} appointments={allAppointments} />}
+            {activeTab === 'Notifications' && <NotificationsTab />}
+            {isDoctorDash && activeTab === 'Dashboard' && (
               <>
                 {requestBadge > 0 && (
                   <button type="button" onClick={() => setActiveTab('Care Requests')} className="w-full mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-left text-amber-800 hover:bg-amber-100 transition">
@@ -395,8 +452,36 @@ export default function DoctorDashboard() {
               ))}
             </div>
 
-            {/* Clinic walk-in patients (Patient Visits) */}
-            <ClinicSummaryStrip onOpen={() => setActiveTab('Patient Visits')} />
+            {/* Bookings by status and payouts (same figures as the other partner dashboards) */}
+            {overview && (
+              <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="doctor-booking-strip">
+                {[
+                  ['Total', ov.total, Calendar, 'Appointments'],
+                  ['Upcoming', ov.upcoming, CalendarClock, 'Appointments'],
+                  ['Ongoing', ov.ongoing, ActivityIcon, 'Appointments'],
+                  ['Completed', ov.completed, CheckCircle, 'Appointments'],
+                  ['Cancelled', ov.cancelled, XCircle, 'Appointments'],
+                  ['Follow-ups due', ov.followUps, Repeat, 'Appointments'],
+                  ['Available payout', `₹${(oe.available || 0).toLocaleString('en-IN')}`, Landmark, 'Earnings & Payouts'],
+                  ['Pending payout', `₹${(oe.pendingPayout || 0).toLocaleString('en-IN')}`, Hourglass, 'Earnings & Payouts'],
+                ].map(([label, value, Icon, tab]) => (
+                  <button key={label} type="button" onClick={() => setActiveTab(tab)} className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 text-left hover:border-secondary/40 transition">
+                    <span className="flex items-center justify-between gap-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">{label}<Icon className="w-4 h-4 text-primary/35 shrink-0" /></span>
+                    <span className="block text-xl font-bold text-primary mt-1">{value ?? 0}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {serviceInfo?.consultations?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2" data-testid="doctor-services">
+                <span className="text-[12.5px] font-semibold text-primary/55">Your consultations:</span>
+                {serviceInfo.consultations.map((c) => <span key={c} className="text-[12.5px] font-semibold rounded-full bg-mint text-accent px-3 py-1">{c}</span>)}
+                <button type="button" onClick={() => setActiveTab('Availability')} className="text-[12.5px] font-bold text-secondary hover:underline">Change</button>
+              </div>
+            )}
+
+            {/* Clinic walk-in patients (Patient Visits) – only for doctors who see patients at a clinic */}
+            {DOCTOR_NAV.some((n) => n.key === 'Patient Visits') && <ClinicSummaryStrip onOpen={() => setActiveTab('Patient Visits')} />}
 
             {/* Two Column Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -502,8 +587,8 @@ export default function DoctorDashboard() {
                     {/* Consultation Fees */}
                     <div>
                       <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-lg font-bold text-primary flex items-center gap-2"><Activity className="w-5 h-5" /> Consultations &amp; Fees</h3>
-                        <button onClick={() => setActiveTab('Availability')} className="text-sm font-bold text-secondary hover:underline">Edit timings</button>
+                        <h3 className="text-lg font-bold text-primary flex items-center gap-2"><Activity className="w-5 h-5" /> {isDoctorDash ? <>Consultations &amp; Fees</> : <>Services &amp; Fees</>}</h3>
+                        <button onClick={() => (isDoctorDash ? setActiveTab('Availability') : navigate('/professional/onboarding'))} className="text-sm font-bold text-secondary hover:underline">{isDoctorDash ? 'Edit timings' : 'Edit'}</button>
                       </div>
                       <div className="bg-gray-50 rounded-xl p-5 space-y-4 border border-gray-100" data-testid="profile-modes">
                         {(profile?.modes || []).map((m, i, arr) => (
@@ -539,7 +624,7 @@ export default function DoctorDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6 sm:p-8">
+                {(isDoctorDash || profile?.clinic?.name) && (profile?.offers?.clinic || profile?.clinic?.name || !profile?.offers) && <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 p-6 sm:p-8">
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-lg font-bold text-primary flex items-center gap-2"><User className="w-5 h-5" /> Clinic Information</h3>
                     <button onClick={() => navigate('/professional/onboarding')} className="text-sm font-bold text-secondary hover:underline">Edit</button>
@@ -558,17 +643,17 @@ export default function DoctorDashboard() {
                       <p className="font-bold text-gray-800">{[profile?.clinic?.address, profile?.city, profile?.state].filter(Boolean).join(', ') || '-'}</p>
                     </div>
                   </div>
-                </div>
+                </div>}
                 
               </div>
             )}
 
-            {activeTab === 'Patient Visits' && <PatientVisits />}
-            {activeTab === 'Availability' && <ConsultationSettings profile={profile} onSaved={setProfile} />}
-            {activeTab === 'Analytics' && <AnalyticsTab appointments={allAppointments} profile={profile} />}
+            {isDoctorDash && activeTab === 'Patient Visits' && <PatientVisits />}
+            {isDoctorDash && activeTab === 'Availability' && <ConsultationSettings profile={profile} onSaved={setProfile} />}
+            {isDoctorDash && activeTab === 'Analytics' && <AnalyticsTab appointments={allAppointments} profile={profile} />}
             {activeTab === 'Reviews' && <ReviewsTab providerId={profile?.id} profile={profile} />}
             {activeTab === 'Settings' && <SettingsTab profile={profile} onLogout={handleLogout} />}
-            {activeTab === 'Appointments' && (
+            {isDoctorDash && activeTab === 'Appointments' && (
               <div className="space-y-8 animate-[fade-in_0.4s_ease-out]">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

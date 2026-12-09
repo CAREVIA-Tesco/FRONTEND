@@ -153,6 +153,26 @@ export const api = {
   completeAppointment: (id, notes) => request(`/appointments/${id}/complete`, { method: 'PATCH', body: notes }),
   cancelAppointment: (id) => request(`/appointments/${id}/cancel`, { method: 'PATCH' }),
   setAppointmentStatus: (id, status) => request(`/appointments/${id}/status`, { method: 'PATCH', body: { status } }),
+  checkIn: (id, note) => request(`/appointments/${id}/check-in`, { method: 'POST', body: { note } }),
+  checkOut: (id, data = {}) => request(`/appointments/${id}/check-out`, { method: 'POST', body: data }),
+  updateCarePlan: (id, data) => request(`/appointments/${id}/care-plan`, { method: 'PATCH', body: data }),
+
+  // Partner dashboards (doctor, nurse, caretaker, baby care …): everything is for the signed-in professional only
+  partnerOverview: (service) => request(`/partner/overview${qs({ service })}`),
+  setAvailability: (online) => request('/partner/availability', { method: 'PATCH', body: { online } }),
+  partnerCustomers: (service) => request(`/partner/customers${qs({ service })}`),
+  partnerEarnings: () => request('/partner/earnings'),
+  requestPayout: (amount) => request('/partner/payouts', { method: 'POST', body: amount ? { amount } : {} }),
+  updateBank: (data) => request('/partner/bank', { method: 'PUT', body: data }),
+  partnerTickets: () => request('/partner/tickets'),
+  createTicket: (data) => request('/partner/tickets', { method: 'POST', body: data }),
+  partnerDocuments: () => request('/partner/documents'),
+  uploadDocument: (data) => request('/partner/documents', { method: 'POST', body: data }),
+  documentFile: (id) => request(`/partner/documents/${id}/file`),
+  deleteDocument: (id) => request(`/partner/documents/${id}`, { method: 'DELETE' }),
+  partnerReviewSummary: () => request('/partner/reviews/summary'),
+  adminDocumentFile: (providerId, docId) => request(`/admin/providers/${providerId}/documents/${docId}/file`),
+  reviewDocument: (providerId, docId, data) => request(`/admin/providers/${providerId}/documents/${docId}`, { method: 'PATCH', body: data }),
 
   // admin
   getStats: () => request('/admin/stats'),

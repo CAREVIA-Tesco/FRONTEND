@@ -180,6 +180,7 @@ export function Appointments() {
                       )}
                     </div>
                   </div>
+                  {["nurse-care", "care-taker", "baby-care", "physiotherapy"].includes(apt.serviceType) && <CarePlanEditor apt={apt} onSaved={(m: string) => { setNotice(m); reload() }} onError={setActionError} />}
                   {moving?.id === apt.id && (
                     <div className="mt-3 flex flex-wrap items-end gap-2">
                       <input type="date" aria-label="New date" min={new Date().toISOString().slice(0, 10)} className={`${inputCls} w-auto bg-white`} value={moving.date} onChange={(e) => setMoving({ ...moving, date: e.target.value })} />
@@ -202,6 +203,53 @@ export function Appointments() {
       </div>
 
       <CreateAppointmentModal open={creating} onClose={() => setCreating(false)} appointments={all} onCreated={(a: any) => { setCreating(false); setNotice(`Appointment ${a?.code || ""} created – the professional can now confirm it`); reload() }} />
+    </div>
+  )
+}
+
+const CARE_TYPES: Record<string, string[]> = {
+  "nurse-care": ["12 Hours Nursing Care", "24 Hours Nursing Care", "Hourly Nursing Care", "Day Shift Nursing", "Night Shift Nursing"],
+  "care-taker": ["Hourly Care", "12 Hours Care", "24 Hours Care", "Daily Care", "Weekly Care", "Monthly Care"],
+  "baby-care": ["Hourly Baby Care", "12 Hours Baby Care", "24 Hours Baby Care", "Day Shift Baby Care", "Night Shift Baby Care"],
+  physiotherapy: [],
+}
+const ymd = (d: any) => (d ? new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "")
+const hrs = (m: number) => (m == null ? "-" : `${Math.floor(m / 60)}h ${m % 60}m`)
+
+// Care services: care type, shift, hours a day, last day and hourly rate (shown on the partner's dashboard),
+// plus the professional's check-in / check-out record
+function CarePlanEditor({ apt, onSaved, onError }: { apt: any; onSaved: (m: string) => void; onError: (m: string) => void }) {
+  const plan = apt.carePlan || {}
+  const [f, setF] = useState({ careType: plan.careType || "", shift: plan.shift || "", hoursPerDay: plan.hoursPerDay ? String(plan.hoursPerDay) : "", endDate: ymd(plan.endDate), hourlyRate: plan.hourlyRate ? String(plan.hourlyRate) : "" })
+  const [busy, setBusy] = useState(false)
+  const types = CARE_TYPES[apt.serviceType] || []
+  const save = async () => {
+    setBusy(true); onError("")
+    try { await api.updateCarePlan(apt.apiId, f); onSaved(`Care plan saved for ${apt.id}`) } catch (e: any) { onError(e.message) } finally { setBusy(false) }
+  }
+  const att = apt.attendance || {}
+  return (
+    <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 space-y-3" data-testid="care-plan-editor">
+      <p className="text-sm font-semibold text-charcoal">Care plan <span className="font-normal text-muted">– shown to the professional on their dashboard</span></p>
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+        {types.length > 0 && <select aria-label="Care type" className={`${inputCls} bg-white`} value={f.careType} onChange={(e) => setF({ ...f, careType: e.target.value })}><option value="">Care type (auto)</option>{types.map((t) => <option key={t}>{t}</option>)}</select>}
+        <select aria-label="Shift" className={`${inputCls} bg-white`} value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value })}><option value="">Shift (auto)</option><option>Day</option><option>Night</option><option>24 Hours</option></select>
+        <input aria-label="Hours per day" type="number" min="1" max="24" placeholder="Hours / day" className={`${inputCls} bg-white`} value={f.hoursPerDay} onChange={(e) => setF({ ...f, hoursPerDay: e.target.value })} />
+        <input aria-label="Last day" type="date" min={ymd(apt.scheduledAt)} className={`${inputCls} bg-white`} value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} />
+        <input aria-label="Hourly rate" type="number" min="0" placeholder="₹ / hour" className={`${inputCls} bg-white`} value={f.hourlyRate} onChange={(e) => setF({ ...f, hourlyRate: e.target.value })} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save care plan"}</Button>
+        <span className="text-xs text-muted">Now: {plan.careType || "-"} · {plan.shift || "-"} · {plan.days || 1} day(s){plan.hourlyRate ? ` · ₹${plan.hourlyRate}/hr` : ""}</span>
+      </div>
+      {(att.entries || []).length > 0 && (
+        <div className="text-xs text-muted space-y-1">
+          <p className="font-semibold text-charcoal text-sm">Attendance: {att.daysPresent} day(s) · {hrs(att.workedMinutes)} worked{att.extraMinutes ? ` · ${hrs(att.extraMinutes)} extra (₹${att.extraCharge})` : ""}</p>
+          {att.entries.slice(-5).reverse().map((e: any) => (
+            <p key={e.id}>{e.date}: {new Date(e.checkInAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} – {e.checkOutAt ? new Date(e.checkOutAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "on duty"}{e.handover ? ` · Handover: ${e.handover}` : ""}</p>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
