@@ -196,12 +196,12 @@ export default function DoctorLogin({ initialView = 'login' }) {
                 <div key={view} className="animate-[fade-in_0.35s_ease-out]">
                   <div className="mb-6 lg:mb-5">
                     <h2 className="font-serif text-[28px] lg:text-[28px] font-semibold leading-tight mb-1">
-                      {isRegister ? 'Create your account' : 'Welcome back'}
+                      {isRegister ? 'Create your account' : 'Professional Login'}
                     </h2>
                     <p className="text-sm text-primary/60">
                       {isRegister
                         ? 'Sign up as a healthcare professional. Your account is created once you complete and submit your professional details.'
-                        : 'Sign in to your professional dashboard.'}
+                        : 'For doctors, nurses, caretakers, baby care and all Carevaa professionals. Sign in to your dashboard – it shows the services you are registered for.'}
                     </p>
                   </div>
 

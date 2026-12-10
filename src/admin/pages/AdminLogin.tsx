@@ -57,7 +57,7 @@ export function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
       }
     } catch (err: any) {
       if (err.data?.message?.includes("registered as a doctor") || err.message?.includes("registered as a doctor")) {
-        setError("This account is registered as a doctor. Please use the Doctor Portal at /doctor.")
+        setError("This account is registered as a professional. Please use the Professional Login at /doctor.")
       } else if (err.data?.message?.includes("registered as a patient") || err.message?.includes("registered as a patient")) {
         setError("This account is registered as a patient. Please use the Patient Login at /login.")
       } else {

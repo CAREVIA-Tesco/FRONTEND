@@ -123,7 +123,8 @@ export default function Login() {
       }
       navigate(searchParams.get('redirect') || dashboardFor(data.user));
     } catch (err) {
-      setError(err.message);
+      // doctors, nurses, caretakers, baby care… all sign in through Professional Login
+      setError(/registered as a doctor/i.test(err.message || '') ? 'This account is registered as a professional. Please use the Professional Login at /doctor.' : err.message);
     } finally {
       setLoading(false);
     }

@@ -20,7 +20,7 @@ export default function SiteFooter() {
     ['/jobs', 'Careers'],
     ['/blog', 'Blogs'],
     ['/doctors', 'Find Doctors'],
-    ['/doctor', 'Doctor Portal'],
+    ['/doctor', 'Professional Login'],
     ['/admin', 'Admin Portal'],
     ['/login', 'Patient Login / Register'],
   ];

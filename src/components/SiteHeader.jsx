@@ -29,12 +29,12 @@ export default function SiteHeader() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [callbackOpen, setCallbackOpen] = useState(false);
   const menuRef = useRef(null);
-  // Partners menu: sign-in pages for doctors / professionals and for the Carevaa admin team
+  // Partners menu: Professional Login (doctors, nurses, caretakers, baby care…) and for the Carevaa admin team
   const [partnersOpen, setPartnersOpen] = useState(false);
   const [mobilePartners, setMobilePartners] = useState(false);
   const partnersRef = useRef(null);
   const PARTNER_LINKS = [
-    { to: '/doctor', label: 'Doctor Login', sub: 'Doctors & care professionals', icon: Stethoscope },
+    { to: '/doctor', label: 'Professional Login', sub: 'Doctors, nurses, caretakers, baby care & more', icon: Stethoscope },
     { to: '/admin', label: 'Admin Login', sub: 'Carevaa admin team', icon: ShieldCheck },
   ];
 
