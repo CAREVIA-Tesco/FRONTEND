@@ -72,6 +72,17 @@ export function tabFor(serviceKey, tab) {
   return tab;
 }
 
+// the services a professional picks on Professional Login / Register (same keys as the dashboards above)
+export const PARTNER_SERVICE_OPTIONS = [
+  { key: 'doctor', label: 'Doctor Consultation' },
+  { key: 'nurse-care', label: 'Nurse Care' },
+  { key: 'care-taker', label: 'Caretaker' },
+  { key: 'baby-care', label: 'Baby Care' },
+  { key: 'physiotherapy', label: 'Physiotherapy' },
+  { key: 'lab-tests', label: 'Lab Tests' },
+];
+export const serviceLabel = (key) => PARTNER_SERVICE_OPTIONS.find((o) => o.key === key)?.label || key;
+
 // the main dashboard of a profession (used if the server cannot be asked)
 const PROFESSION_SERVICE = { Nurse: 'nurse-care', Caretaker: 'care-taker', Physiotherapist: 'physiotherapy', 'Lab Centre': 'lab-tests' };
 export const defaultServiceFor = (profession) => PROFESSION_SERVICE[profession] || 'doctor';

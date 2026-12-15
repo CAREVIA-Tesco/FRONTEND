@@ -110,7 +110,7 @@ export function ClinicRecords() {
       {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3">{error}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 p-1 rounded-xl bg-slate-100" role="tablist">
+        <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 max-w-full" role="tablist">
           {([["report", "Doctor-wise report"], ["visits", `All visits (${visits?.length ?? "…"})`], ["patients", `Patients (${patients?.length ?? "…"})`], ["links", `Registration links (${links?.length ?? "…"})`]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-9 px-3.5 rounded-lg text-sm font-semibold ${tab === k ? "bg-white shadow-sm text-charcoal" : "text-muted hover:text-charcoal"}`}>{l}</button>
           ))}

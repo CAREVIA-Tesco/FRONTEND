@@ -69,7 +69,7 @@ export function PartnerOverview({ overview, appointments, service, profile, onOp
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!overview?.availability?.online && overview?.profileStatus === 'ACTIVE' && <span className="text-[12px] text-primary/55">You are offline – switch on <b>Online</b> at the top when you can take bookings</span>}
-          <span className={`text-[12px] font-semibold rounded-full px-3 py-1.5 ${overview?.profileStatus === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{overview?.profileStatus === 'ACTIVE' ? 'Verified partner' : 'Verification pending'}</span>
+          <span className={`text-[12px] font-semibold rounded-full px-3 py-1.5 ${overview?.profileStatus === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{overview?.profileStatus === 'ACTIVE' ? 'Verified professional' : 'Verification pending'}</span>
         </div>
       </div>
 

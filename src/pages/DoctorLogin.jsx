@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ChevronDown,
   ShieldCheck, Lock, Eye, EyeOff, Phone, ArrowLeft,
   CalendarCheck, Inbox, Star, AlertCircle
 } from 'lucide-react';
 import { setPendingSignup } from '../services/pendingSignup';
 import { useFormDraft } from '../services/formDraft';
-import api, { saveSession, getSessionUser } from '../services/api';
+import api, { saveSession, getSessionUser, logout } from '../services/api';
+import { PARTNER_SERVICE_OPTIONS, saveService, savedService, serviceLabel } from '../data/partnerServices';
 import { useContact } from '../services/useSiteContent';
 import ForgotPasswordForm from '../components/ForgotPasswordForm';
 import ConfirmPasswordField, { PASSWORD_MISMATCH } from '../components/ConfirmPasswordField';
@@ -39,6 +41,8 @@ export default function DoctorLogin({ initialView = 'login' }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // which service dashboard to open – remembered from the last sign-in on this device
+  const [service, setService] = useState(() => { const s = savedService(); return PARTNER_SERVICE_OPTIONS.some((o) => o.key === s) ? s : ''; });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -63,11 +67,23 @@ export default function DoctorLogin({ initialView = 'login' }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+    if (!service) { setError('Please choose your service.'); return; }
     if (!identifier.trim() || !password) { setError('Please enter your email/phone and password.'); return; }
     setLoading(true);
     try {
       const data = await api.login(identifier.trim(), password, 'doctor');
       saveSession(data);
+      if (data.user?.providerId) {
+        // open the chosen service's dashboard – only if this account is registered for it
+        const ov = await api.partnerOverview().catch(() => null);
+        const mine = (ov?.services || []).map((s) => s.key);
+        if (ov && !mine.includes(service)) {
+          logout();
+          setError(`This account is not registered for ${serviceLabel(service)}. You are registered for: ${(ov.services || []).map((s) => s.label).join(', ') || 'no services yet'}. Please choose one of those.`);
+          return;
+        }
+        saveService(service);
+      }
       const redirect = searchParams.get('redirect');
       if (redirect) {
         navigate(redirect);
@@ -90,6 +106,7 @@ export default function DoctorLogin({ initialView = 'login' }) {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
+    if (!service) { setError('Please choose the service you provide.'); return; }
     if (!fullName.trim() || !identifier.trim() || !password) { setError('Please fill in all the fields.'); return; }
     if (!isName(fullName)) { setError(MSG.name + '.'); return; }
     if (identifier.includes('@') ? !isEmail(identifier) : !cleanMobile(identifier)) { setError('Enter a valid email address or a 10-digit mobile number.'); return; }
@@ -99,7 +116,7 @@ export default function DoctorLogin({ initialView = 'login' }) {
     setLoading(true);
     try {
       await api.registerCheck(fullName.trim(), identifier.trim(), password, 'doctor');
-      setPendingSignup({ name: fullName.trim(), identifier: identifier.trim(), password });
+      setPendingSignup({ name: fullName.trim(), identifier: identifier.trim(), password, service });
       navigate('/professional/onboarding');
     } catch (err) {
       setError(err.message);
@@ -220,6 +237,24 @@ export default function DoctorLogin({ initialView = 'login' }) {
                         />
                       </div>
                     )}
+
+                    <div>
+                      <label htmlFor="service" className={labelCls}>{isRegister ? 'Service you provide' : 'Service'}</label>
+                      <div className="relative">
+                      <select
+                        id="service"
+                        data-testid="pro-service"
+                        value={service}
+                        onChange={(e) => { setService(e.target.value); setError(''); }}
+                        className={`${inputCls} appearance-none pr-10 cursor-pointer ${service ? '' : 'text-placeholder'}`}
+                      >
+                        <option value="" disabled>Choose your service</option>
+                        {PARTNER_SERVICE_OPTIONS.map((o) => <option key={o.key} value={o.key} className="text-primary">{o.label}</option>)}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-primary/50 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                      </div>
+                      {!isRegister && <p className="text-xs text-primary/50 mt-1.5">Your dashboard opens for this service.</p>}
+                    </div>
 
                     <div>
                       <label htmlFor="identifier" className={labelCls}>Email or Phone Number</label>

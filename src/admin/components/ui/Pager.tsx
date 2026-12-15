@@ -7,7 +7,7 @@ export function Pager({ page, pages, from, to, total, label = "results", onPage 
     <div className="p-4 border-t border-slate-200 flex flex-col sm:flex-row gap-3 items-center justify-between bg-white rounded-b-2xl" data-testid="pager">
       <span className="text-sm text-muted">{total ? `Showing ${from}–${to} of ${total} ${label}` : `No ${label}`}</span>
       {pages > 1 && (
-        <div className="flex gap-1 items-center">
+        <div className="flex flex-wrap justify-center gap-1 items-center">
           <Button variant="outline" size="sm" className="px-2" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
           {nums.map((n, i) => (
             <span key={n} className="flex items-center gap-1">

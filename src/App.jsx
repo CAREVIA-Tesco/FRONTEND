@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
+// Admin panel, dashboards and the professional sign-up form load only when opened, so public pages stay light
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Home from './pages/Home.jsx';
-import DoctorDashboard from './pages/DoctorDashboard.jsx';
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard.jsx'));
 import DoctorLogin from './pages/DoctorLogin.jsx';
-import AdminApp from './admin/AdminApp.tsx';
-import PatientDashboard from './pages/PatientDashboard.jsx';
-import ProfessionalOnboarding from './pages/ProfessionalOnboarding.jsx';
+const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
+const PatientDashboard = lazy(() => import('./pages/PatientDashboard.jsx'));
+const ProfessionalOnboarding = lazy(() => import('./pages/ProfessionalOnboarding.jsx'));
 import Physiotherapy from './pages/Physiotherapy.jsx';
 
 import BabyCare from './pages/BabyCare.jsx';
@@ -27,14 +28,14 @@ import ServicesPage from './pages/ServicesPage.jsx';
 import ServiceDetail from './pages/ServiceDetail';
 import ThemeLoader from './components/ThemeLoader.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
-import VisitSummary from './pages/VisitSummary.jsx';
+const VisitSummary = lazy(() => import('./pages/VisitSummary.jsx'));
 import ProfessionalProfile from './pages/ProfessionalProfile.jsx';
 import CityCare from './pages/CityCare.jsx';
 import Reviews from './pages/Reviews.jsx';
 import Testimonials from './pages/Testimonials.jsx';
 import LegalPage from './pages/LegalPage.jsx';
 import ThankYou from './pages/ThankYou.jsx';
-import PatientRegistration from './pages/PatientRegistration.jsx';
+const PatientRegistration = lazy(() => import('./pages/PatientRegistration.jsx'));
 import BusinessPartnerRegister from './pages/BusinessPartnerRegister.jsx';
 import { BookNowProvider } from './components/BookNow.jsx';
 
@@ -44,6 +45,7 @@ export default function App() {
       <ThemeLoader />
       <ScrollToTop />
       <BookNowProvider>
+      <Suspense fallback={<div className="min-h-screen grid place-items-center text-sm text-gray-500" role="status">Loading…</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/physiotherapy" element={<Physiotherapy />} />
@@ -90,6 +92,7 @@ export default function App() {
         <Route path="/professional/onboarding" element={<ProfessionalOnboarding />} />
         <Route path="/patient/dashboard" element={<PatientDashboard />} />
       </Routes>
+      </Suspense>
       </BookNowProvider>
     </Router>
   );

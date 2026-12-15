@@ -153,7 +153,7 @@ export default function SiteHeader() {
         </div>
 
         {/* Mobile menu */}
-        <div className={`lg:hidden overflow-hidden transition-[max-height] duration-300 bg-white ${mobileOpen ? 'max-h-[85vh] overflow-y-auto border-t border-gray-100' : 'max-h-0'}`}>
+        <div aria-hidden={!mobileOpen} className={`lg:hidden overflow-hidden transition-[max-height,visibility] duration-300 bg-white ${mobileOpen ? 'max-h-[85vh] overflow-y-auto border-t border-gray-100 visible' : 'max-h-0 invisible'}`}>
           <div className="px-4 py-4 flex flex-col">
             <button type="button" onClick={() => setMobileServices((v) => !v)} className="flex items-center justify-between py-3 font-semibold text-primary border-b border-gray-100">
               Our Services <ChevronDown className={`w-4 h-4 text-accent transition-transform ${mobileServices ? 'rotate-180' : ''}`} />

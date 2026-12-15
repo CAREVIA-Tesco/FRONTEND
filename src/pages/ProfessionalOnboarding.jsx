@@ -11,6 +11,7 @@ import { usePincode, pincodeErrors } from '../services/usePincode';
 import { ConsultTypePicker, HoursEditor } from '../components/ConsultationSettings';
 import { CONSULT_TYPES, CONSULT_LABEL, offersOf, hoursForEdit, checkConsultation } from '../services/consultation';
 import { visitTypesForProfession } from '../data/serviceRules';
+import { saveService } from '../data/partnerServices';
 
 const specializationOptions = {
   "MBBS Doctor": [
@@ -267,6 +268,20 @@ export default function ProfessionalOnboarding() {
     const allowedNew = visitTypesForProfession(newProfession);
     setTypes(Object.fromEntries(CONSULT_TYPES.map((t) => [t, allowedNew.includes(t)])));
   };
+
+  // the service chosen on the sign-up screen picks the profession and keeps only that service's entries ticked
+  // (they can still change both below)
+  const [signupService] = useState(() => getPendingSignup()?.service || '');
+  useEffect(() => {
+    if (!signupService || profession || !catalogServices.length) return;
+    const prof = { doctor: 'MBBS Doctor', 'nurse-care': 'Nurse', 'care-taker': 'Caretaker', 'baby-care': 'Nurse', physiotherapy: 'Physiotherapist', 'lab-tests': 'Lab Centre' }[signupService];
+    if (!prof) return;
+    handleProfessionChange(prof);
+    const keys = { doctor: ['doctor-visit', 'home-doctor'], 'nurse-care': ['nurse-care'], 'care-taker': ['care-taker'], 'baby-care': ['baby-care'], physiotherapy: ['physiotherapy'], 'lab-tests': ['lab-tests'] }[signupService];
+    const keyOf = Object.fromEntries(catalogServices.map((c) => [c.name, c.key]));
+    setForm((f) => ({ ...f, servicesOffered: (f.servicesOffered || []).filter((n) => !keyOf[n] || keys.includes(keyOf[n])) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once, when the catalog has loaded
+  }, [signupService, catalogServices]);
 
   // Toggle Services (All Professions)
   const toggleService = (svc) => {
@@ -670,6 +685,7 @@ export default function ProfessionalOnboarding() {
       if (signup && !getSessionUser()) {
         const data = await api.register(signup.name, signup.identifier, signup.password, 'doctor', { profile: buildPayload() });
         saveSession(data);
+        if (signup.service) saveService(signup.service); // their dashboard opens on the service chosen at sign-up
         clearPendingSignup();
         finishDraft(); // submitted – the draft is no longer needed
         setProviderStatus(data.provider.status);
