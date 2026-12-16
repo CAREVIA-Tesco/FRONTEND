@@ -618,12 +618,15 @@ export default function ProfessionalOnboarding() {
           photo: aadhaar.photo || undefined,
         },
       } : {}),
-      bank: {
-        holderName: form.holderName,
-        bankName: form.bankName,
-        accountNumber: form.accountNumber,
-        ifsc: form.ifsc,
-      },
+      // only sent when filled in – bank details are optional
+      ...([form.bankName, form.ifsc, form.accountNumber].some((v) => String(v || '').trim()) ? {
+        bank: {
+          holderName: form.holderName,
+          bankName: form.bankName,
+          accountNumber: form.accountNumber,
+          ifsc: form.ifsc,
+        },
+      } : {}),
     };
   };
 
@@ -673,8 +676,11 @@ export default function ProfessionalOnboarding() {
       setFormError(isLab ? 'Please upload a photo of the owner or signatory ID card.' : 'Please upload a photo of your Aadhaar card.');
       return;
     }
-    if (!form.holderName.trim() || !form.bankName.trim() || !form.ifsc.trim() || (!form.accountNumber.trim() && !providerStatus)) {
-      setFormError('Please fill in all bank details.');
+    // bank details are optional (needed only to receive payouts); if started, all of them are needed
+    const bankParts = [form.holderName, form.bankName, form.ifsc, form.accountNumber].map((v) => String(v || '').trim());
+    const bankStarted = [form.bankName, form.ifsc, form.accountNumber].some((v) => String(v || '').trim());
+    if (bankStarted && (!bankParts[0] || !bankParts[1] || !bankParts[2] || (!bankParts[3] && !providerStatus))) {
+      setFormError('Please complete all bank details, or leave them empty and add them later.');
       return;
     }
 
@@ -1585,32 +1591,33 @@ export default function ProfessionalOnboarding() {
                 {/* Bank Details */}
                 <div className="mb-6 pb-4 border-b border-gray-100 mt-10">
                   <h2 className="font-serif text-[22px] font-semibold text-primary mb-1">
-                    {isLab ? 'Lab Centre Bank Account' : 'Bank Details'}
+                    {isLab ? 'Lab Centre Bank Account' : 'Bank Details'} <span className="text-[13px] font-medium text-primary/50">(optional)</span>
                   </h2>
                   <p className="text-sm text-gray-500">
                     {isLab
                       ? 'Provide your business or current bank account for receiving test payments and settlement payouts.'
-                      : 'Provide your bank information for receiving consultation payouts.'}
+                      : 'Provide your bank information for receiving consultation payouts.'}{' '}
+                    You can skip this now and add it later in Earnings &amp; Payouts – it is needed only to receive payouts.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                   <div>
                     <label className="block text-[13px] font-semibold text-primary mb-1.5">
-                      {isLab ? 'Account Holder / Business Entity Name *' : 'Account Holder Name *'}
+                      {isLab ? 'Account Holder / Business Entity Name' : 'Account Holder Name'}
                     </label>
                     <input type="text" value={form.holderName} onChange={updateForm('holderName')} placeholder={isLab ? 'Carevaa Diagnostic Centre Pvt Ltd' : 'Dr. Priya Sharma'} className="w-full bg-white border border-line rounded-xl px-4 py-3 text-[14px] text-primary placeholder:text-placeholder focus:border-secondary focus:ring-4 focus:ring-secondary/15 outline-none transition" />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-primary mb-1.5">Bank Name *</label>
+                    <label className="block text-[13px] font-semibold text-primary mb-1.5">Bank Name</label>
                     <input type="text" value={form.bankName} onChange={updateForm('bankName')} placeholder="e.g. HDFC Bank" className="w-full bg-white border border-line rounded-xl px-4 py-3 text-[14px] text-primary placeholder:text-placeholder focus:border-secondary focus:ring-4 focus:ring-secondary/15 outline-none transition" />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-primary mb-1.5">Account Number *</label>
+                    <label className="block text-[13px] font-semibold text-primary mb-1.5">Account Number</label>
                     <input type="password" value={form.accountNumber} onChange={updateForm('accountNumber')} placeholder={providerStatus ? 'Leave blank to keep existing' : '••••••••••••'} className="w-full bg-white border border-line rounded-xl px-4 py-3 text-[14px] text-primary placeholder:text-placeholder focus:border-secondary focus:ring-4 focus:ring-secondary/15 outline-none transition" />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-primary mb-1.5">IFSC Code *</label>
+                    <label className="block text-[13px] font-semibold text-primary mb-1.5">IFSC Code</label>
                     <input type="text" value={form.ifsc} onChange={updateForm('ifsc')} placeholder="e.g. HDFC0001234" className="w-full bg-white border border-line rounded-xl px-4 py-3 text-[14px] text-primary placeholder:text-placeholder focus:border-secondary focus:ring-4 focus:ring-secondary/15 outline-none transition uppercase placeholder:normal-case" />
                   </div>
                 </div>
