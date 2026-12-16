@@ -14,9 +14,10 @@ import PatientVisits, { ClinicSummaryStrip } from '../components/PatientVisits';
 import ConsultationSettings from '../components/ConsultationSettings';
 import { generateSlots } from '../services/consultation';
 import { CalendarClock, Landmark, Hourglass, Activity as ActivityIcon, XCircle, Repeat } from 'lucide-react';
-import { partnerNav, tabFor, lookOf, savedService, saveService, defaultServiceFor } from '../data/partnerServices';
+import { partnerNav, tabFor, lookOf, savedService, saveService, defaultServiceFor, usesAttendance } from '../data/partnerServices';
 import { PartnerOverview, AvailabilityToggle, ServiceSwitcher } from '../components/partner/Overview';
-import { PartnerBookings, AttendanceTab } from '../components/partner/Bookings';
+import { PartnerBookings, AttendanceTab, useBookingActions } from '../components/partner/Bookings';
+import { istToday, timeOf } from '../components/partner/ui';
 import EarningsTab from '../components/partner/Earnings';
 import CustomersTab from '../components/partner/Customers';
 import DocumentsTab from '../components/partner/Documents';
@@ -81,6 +82,15 @@ export default function DoctorDashboard() {
     loadOverview(activeService);
   }, [activeService, loadOverview]);
   React.useEffect(() => { loadAppointments(); }, [loadAppointments]);
+  // home visits: "Reached" (check in) and check out, same dialogs as the care services
+  const visitActions = useBookingActions(loadAppointments);
+  const visitDay = (a) => new Date(a.scheduledAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const homeVisitButtons = (apt, cls) => {
+    if (apt.status !== 'Confirmed' || !usesAttendance({ attendance: true, attendanceVisits: ['home'] }, apt)) return null;
+    if (apt.attendance?.open) return <button type="button" data-testid="visit-checkout" onClick={() => visitActions.open('checkout', apt)} className={`${cls} bg-gray-800 hover:bg-gray-900 text-white`}>Check out</button>;
+    if (visitDay(apt) !== istToday()) return null;
+    return <button type="button" data-testid="visit-checkin" onClick={() => visitActions.open('checkin', apt)} className={`${cls} bg-secondary hover:brightness-95 text-white`}>{(apt.attendance?.entries || []).length ? 'Check in again' : 'Reached (check in)'}</button>;
+  };
   const switchService = (key) => {
     if (!key || key === activeService) return;
     saveService(key);
@@ -512,6 +522,7 @@ export default function DoctorDashboard() {
                             <p className="font-bold text-primary">{apt.time}</p>
                             <p className="text-xs font-medium text-gray-500">{apt.date}</p>
                           </div>
+                          {homeVisitButtons(apt, 'px-4 py-2 text-sm font-bold rounded-xl shadow-sm transition')}
                           {apt.status === 'Waiting' ? (
                             <button type="button" onClick={() => respondToBooking(apt, 'Confirmed')} className="px-4 py-2 bg-secondary text-white text-sm font-bold rounded-xl hover:brightness-95 shadow-sm transition">Confirm</button>
                           ) : (
@@ -756,6 +767,7 @@ export default function DoctorDashboard() {
                             <div className="flex items-center gap-3 mb-2">
                               <h3 className="text-lg font-bold text-primary">{apt.title}</h3>
                               <span className={`${STATUS_STYLE[apt.status] || 'bg-gray-100 text-gray-700'} px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider`}>{apt.status === 'Waiting' ? 'Needs your confirmation' : apt.status}</span>
+                              {apt.attendance?.open && <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">At home since {timeOf(apt.attendance.open.checkInAt)}</span>}
                             </div>
                             <div className="flex flex-wrap items-center gap-4 sm:gap-8 text-sm text-gray-500 font-medium">
                               <div className="flex items-center gap-2"><User className="w-4 h-4" /> {apt.patient}</div>
@@ -785,6 +797,7 @@ export default function DoctorDashboard() {
                             >
                               Reschedule
                             </button>
+                            {homeVisitButtons(apt, 'w-full py-2.5 text-sm font-bold rounded-xl shadow-sm transition')}
                             {apt.status === 'Confirmed' && <button type="button" onClick={() => startVisit(apt)} className="w-full py-2.5 bg-strong hover:bg-deep-3 text-white text-sm font-bold rounded-xl shadow-sm transition">Start visit</button>}
                           </div>
                         </div>
@@ -1031,6 +1044,7 @@ export default function DoctorDashboard() {
           </div>
         </div>
       )}
+      {visitActions.dialogs}
     </DashboardShell>
   );
 }

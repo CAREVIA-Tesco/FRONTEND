@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { MapPin, Phone, User, Clock, CalendarDays, LogIn, LogOut, CheckCircle2, MessageCircle, Timer, IndianRupee, Repeat, ClipboardCheck } from 'lucide-react';
 import api from '../../services/api';
 import { card, area, btnPrimary, btnLine, btnDark, Badge, Empty, Modal, Notice, Tabs, PageHead, Stat, inr, hm, timeOf, dayOf, istToday, waLink } from './ui';
-import { lookOf } from '../../data/partnerServices';
+import { lookOf, usesAttendance } from '../../data/partnerServices';
 
 export const isActive = (a) => a.status === 'Waiting' || a.status === 'Confirmed';
 export const bucketOf = (a) => (a.status === 'Completed' ? 'Completed' : a.status === 'Cancelled' ? 'Cancelled' : a.ongoing ? 'Ongoing' : 'Upcoming');
@@ -35,17 +35,17 @@ export function useBookingActions(onChanged) {
   const dialogs = (
     <>
       <Modal open={dialog?.kind === 'checkin'} title={`Check in – ${dialog?.apt?.code || ''}`} onClose={() => setDialog(null)}>
-        <p className="text-sm text-primary/70 mb-3">You are starting the duty for <b>{dialog?.apt?.patient}</b> now ({timeOf(new Date())}). The {lookOf(dialog?.apt?.serviceType).person.toLowerCase()} is told that you have arrived.</p>
+        <p className="text-sm text-primary/70 mb-3">{dialog?.apt?.carePlan?.hoursPerDay ? <>You are starting the duty for <b>{dialog?.apt?.patient}</b></> : <>You have reached <b>{dialog?.apt?.patient}</b>'s home</>} now ({timeOf(new Date())}). The {lookOf(dialog?.apt?.serviceType).person.toLowerCase()} is told that you have arrived.</p>
         <label className="block text-[13px] font-semibold text-primary mb-1.5" htmlFor="ci-note">Note (optional)</label>
         <textarea id="ci-note" rows={3} className={area} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. Reached home, patient resting" />
         {msg && !msg.ok && <div className="mt-3"><Notice msg={msg} /></div>}
         <div className="flex gap-2 mt-4"><button type="button" disabled={busy} data-testid="confirm-checkin" onClick={() => run(() => api.checkIn(dialog.apt.id, form.note), 'Checked in')} className={btnPrimary}><LogIn className="w-4 h-4" /> {busy ? 'Saving…' : 'Check in now'}</button><button type="button" onClick={() => setDialog(null)} className={btnLine}>Cancel</button></div>
       </Modal>
       <Modal open={dialog?.kind === 'checkout'} title={`Check out – ${dialog?.apt?.code || ''}`} onClose={() => setDialog(null)}>
-        <p className="text-sm text-primary/70 mb-3">Checked in at {timeOf(dialog?.apt?.attendance?.open?.checkInAt)}. Add what was done and a handover for the next shift.</p>
-        <label className="block text-[13px] font-semibold text-primary mb-1.5" htmlFor="co-note">Work done this shift</label>
+        <p className="text-sm text-primary/70 mb-3">Checked in at {timeOf(dialog?.apt?.attendance?.open?.checkInAt)}. {dialog?.apt?.carePlan?.hoursPerDay ? 'Add what was done and a handover for the next shift.' : 'Add what was done during this visit.'}</p>
+        <label className="block text-[13px] font-semibold text-primary mb-1.5" htmlFor="co-note">{dialog?.apt?.carePlan?.hoursPerDay ? 'Work done this shift' : 'Work done this visit'}</label>
         <textarea id="co-note" rows={3} className={area} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. Medicines given at 8 AM & 2 PM, dressing changed" />
-        <label className="block text-[13px] font-semibold text-primary mb-1.5 mt-3" htmlFor="co-handover">Shift handover</label>
+        <label className="block text-[13px] font-semibold text-primary mb-1.5 mt-3" htmlFor="co-handover">{dialog?.apt?.carePlan?.hoursPerDay ? 'Shift handover' : 'Notes for the next visit (optional)'}</label>
         <textarea id="co-handover" rows={3} className={area} value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })} placeholder="e.g. BP 130/85 at 6 PM. Next dose due 8 PM. Patient to be turned every 2 hours." />
         {msg && !msg.ok && <div className="mt-3"><Notice msg={msg} /></div>}
         <div className="flex gap-2 mt-4"><button type="button" disabled={busy} data-testid="confirm-checkout" onClick={() => run(() => api.checkOut(dialog.apt.id, form), 'Checked out')} className={btnDark}><LogOut className="w-4 h-4" /> {busy ? 'Saving…' : 'Check out'}</button><button type="button" onClick={() => setDialog(null)} className={btnLine}>Cancel</button></div>
@@ -70,7 +70,8 @@ export function BookingCard({ apt, service, actions, compact }) {
   const today = istToday();
   const startDay = plan.startDate ? new Date(plan.startDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
   const endDay = plan.endDate ? new Date(plan.endDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : startDay;
-  const canCheckIn = service?.attendance && apt.status === 'Confirmed' && !att.open && today >= startDay && today <= (plan.hoursPerDay >= 24 ? new Date(new Date(endDay).getTime() + 864e5).toISOString().slice(0, 10) : endDay);
+  const attOn = usesAttendance(service, apt);
+  const canCheckIn = attOn && apt.status === 'Confirmed' && !att.open && today >= startDay && today <= (plan.hoursPerDay >= 24 ? new Date(new Date(endDay).getTime() + 864e5).toISOString().slice(0, 10) : endDay);
   const checkedToday = (att.entries || []).some((e) => e.date === today && e.checkOutAt);
 
   return (
@@ -95,7 +96,7 @@ export function BookingCard({ apt, service, actions, compact }) {
           </p>
           <p className="flex items-center gap-2 flex-wrap"><IndianRupee className="w-4 h-4 text-primary/50 shrink-0" /> {inr(apt.fee)} · {apt.paymentStatus === 'Paid' ? 'Paid' : apt.status === 'Cancelled' ? 'Not charged' : 'Collect at visit'}{plan.hourlyRate ? <span className="text-primary/55"> · {inr(plan.hourlyRate)}/hour</span> : null}</p>
           {!compact && apt.reason && <p className="text-[12.5px] text-primary/60">Need: {apt.reason}</p>}
-          {!compact && service?.attendance && (att.entries || []).length > 0 && (
+          {!compact && attOn && (att.entries || []).length > 0 && (
             <p className="flex items-center gap-2 text-[12.5px]"><Timer className="w-4 h-4 text-primary/50 shrink-0" /> {att.daysPresent} day{att.daysPresent === 1 ? '' : 's'} attended · {hm(att.workedMinutes)} worked{att.extraMinutes ? <span className="text-amber-700 font-semibold"> · {hm(att.extraMinutes)} extra ({inr(att.extraCharge)})</span> : null}</p>
           )}
           {!compact && att.lastHandover && <p className="text-[12.5px] bg-tint rounded-xl px-3 py-2 text-primary/75"><b className="text-primary">Last handover:</b> {att.lastHandover}</p>}
@@ -107,7 +108,7 @@ export function BookingCard({ apt, service, actions, compact }) {
               <button type="button" data-testid="accept-booking" onClick={() => actions.accept(apt)} className={`${btnPrimary} flex-1 lg:flex-none`}>Accept</button>
               <button type="button" onClick={() => actions.decline(apt)} className={`${btnLine} flex-1 lg:flex-none`}>Decline</button>
             </>)}
-            {service?.attendance && att.open && <button type="button" data-testid="checkout-btn" onClick={() => actions.open('checkout', apt)} className={`${btnDark} flex-1 lg:flex-none`}><LogOut className="w-4 h-4" /> Check out</button>}
+            {attOn && att.open && <button type="button" data-testid="checkout-btn" onClick={() => actions.open('checkout', apt)} className={`${btnDark} flex-1 lg:flex-none`}><LogOut className="w-4 h-4" /> Check out</button>}
             {canCheckIn && <button type="button" data-testid="checkin-btn" onClick={() => actions.open('checkin', apt)} className={`${btnPrimary} flex-1 lg:flex-none`}><LogIn className="w-4 h-4" /> {checkedToday ? 'Check in again' : 'Check in'}</button>}
             {apt.status === 'Confirmed' && <button type="button" data-testid="complete-btn" onClick={() => actions.open('complete', apt)} className={`${btnLine} flex-1 lg:flex-none`}><ClipboardCheck className="w-4 h-4" /> Complete {look.bookings === 'Sessions' ? 'session' : 'service'}</button>}
           </div>
@@ -160,7 +161,7 @@ export function AttendanceTab({ appointments, service, onChanged }) {
   const today = istToday();
   const [range, setRange] = useState('30');
   const onDuty = appointments.filter((a) => a.attendance?.open);
-  const dueToday = appointments.filter((a) => a.status === 'Confirmed' && !a.attendance?.open && (() => {
+  const dueToday = appointments.filter((a) => usesAttendance(service, a) && a.status === 'Confirmed' && !a.attendance?.open && (() => {
     const p = a.carePlan || {};
     const s = p.startDate ? new Date(p.startDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
     const e = p.endDate ? new Date(p.endDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : s;

@@ -16,6 +16,9 @@ export const SERVICE_LOOK = {
 };
 export const lookOf = (key) => SERVICE_LOOK[key] || SERVICE_LOOK.doctor;
 
+// check-in / check-out: care duty always; doctor & physiotherapy only on home visits (same rule as the backend)
+export const usesAttendance = (service, apt) => !!service?.attendance && (!service.attendanceVisits || service.attendanceVisits.includes(apt?.consultationType || ''));
+
 // Menu for one dashboard. Only the sections that belong to the service are listed.
 export function partnerNav(service, { requestBadge = 0, profile } = {}) {
   const key = service?.key || 'doctor';
