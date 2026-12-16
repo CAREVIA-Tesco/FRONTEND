@@ -8,6 +8,7 @@ import Reveal from '../components/Reveal';
 import { useBookNow } from '../components/BookNow';
 import { useContact, useSiteContent } from '../services/useSiteContent';
 import SocialLinks from '../components/SocialLinks';
+import UrgentHelp from '../components/UrgentHelp';
 
 const TONES = [
   { soft: 'bg-[color-mix(in_srgb,var(--color-accent)_12%,white)]', icon: 'bg-accent text-white' },
@@ -127,6 +128,7 @@ export default function Contact() {
               <Siren className="w-5 h-5 shrink-0 text-red-600" />
               <span><span className="font-semibold">Medical emergency?</span> Please call <a href="tel:108" className="font-bold underline">108</a> or go to the nearest hospital. Carevaa is not an emergency service.</span>
             </div>
+            <UrgentHelp />
           </div>
         </div>
       </section>

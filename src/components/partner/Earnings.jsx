@@ -39,6 +39,12 @@ export default function EarningsTab({ onChanged }) {
         <Stat icon={Landmark} label="Available payout balance" value={inr(s.available)} hint={`${inr(s.paidOut)} already paid to you`} tone="green" testid="available-balance" />
         <Stat icon={Hourglass} label="Pending payout" value={inr(s.pendingPayout)} hint={s.pendingPayout ? 'Requested – being transferred' : 'No request in progress'} tone="amber" testid="pending-payout" />
       </div>
+      {(s.cashCollected > 0 || s.commissionDue > 0) && (
+        <div className={`${card} p-4 sm:p-5 text-[13.5px] text-primary/75`} data-testid="cash-settlement">
+          <p><b className="text-primary">{inr(s.cashCollected)}</b> was paid to you in cash at visits – that money is already with you, so it is not paid out again. The Carevaa platform fee on it is settled against your payouts.</p>
+          {s.commissionDue > 0 && <p className="mt-2 font-semibold text-amber-700">Platform fee due to Carevaa: {inr(s.commissionDue)}. Please pay it to the Carevaa team (UPI / bank transfer) – it is also deducted from your next online-payment payout.</p>}
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-2 gap-4 items-start">
         <form onSubmit={payout} className={`${card} p-5 sm:p-6 space-y-3`} data-testid="payout-form">
@@ -86,7 +92,7 @@ export default function EarningsTab({ onChanged }) {
               <tbody className="divide-y divide-line-soft">
                 {(data?.ledger || []).length === 0 && <tr><td colSpan={6} className="px-4 py-6 text-primary/60">No earnings yet.</td></tr>}
                 {(data?.ledger || []).map((l) => (
-                  <tr key={l.id}><td className="px-4 py-3 whitespace-nowrap">{l.date}</td><td className="px-4 py-3"><span className="font-semibold text-primary">{l.code || '-'}</span><span className="block text-primary/55">{l.patient}</span></td><td className="px-4 py-3">{l.service}{l.careType ? <span className="block text-primary/55">{l.careType}</span> : null}</td><td className="px-4 py-3 text-right whitespace-nowrap">{l.type === 'Refund' ? '−' : ''}{inr(l.amount)}</td><td className="px-4 py-3 text-right font-semibold text-primary whitespace-nowrap">{l.net ? inr(l.net) : '-'}</td><td className="px-4 py-3"><Badge tone={l.status}>{l.type === 'Refund' ? 'Refund' : l.status === 'Pending' ? 'Due at visit' : l.status}</Badge></td></tr>
+                  <tr key={l.id}><td className="px-4 py-3 whitespace-nowrap">{l.date}</td><td className="px-4 py-3"><span className="font-semibold text-primary">{l.code || '-'}</span><span className="block text-primary/55">{l.patient}</span></td><td className="px-4 py-3">{l.service}{l.careType ? <span className="block text-primary/55">{l.careType}</span> : null}</td><td className="px-4 py-3 text-right whitespace-nowrap">{l.type === 'Refund' ? '−' : ''}{inr(l.amount)}</td><td className="px-4 py-3 text-right font-semibold text-primary whitespace-nowrap">{l.net ? inr(l.net) : '-'}</td><td className="px-4 py-3"><Badge tone={l.status}>{l.type === 'Refund' ? 'Refund' : l.type === 'Commission' ? 'Fee paid' : l.status === 'Pending' ? 'Due at visit' : l.collectedBy === 'you' ? 'Cash – with you' : l.status}</Badge></td></tr>
                 ))}
               </tbody>
             </table>

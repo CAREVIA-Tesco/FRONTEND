@@ -523,6 +523,7 @@ export default function DoctorDashboard() {
                             <p className="text-xs font-medium text-gray-500">{apt.date}</p>
                           </div>
                           {homeVisitButtons(apt, 'px-4 py-2 text-sm font-bold rounded-xl shadow-sm transition')}
+                          {apt.videoLink && <a href={apt.videoLink} target="_blank" rel="noreferrer" className="px-4 py-2 bg-secondary text-white text-sm font-bold rounded-xl hover:brightness-95 shadow-sm">Join video</a>}
                           {apt.status === 'Waiting' ? (
                             <button type="button" onClick={() => respondToBooking(apt, 'Confirmed')} className="px-4 py-2 bg-secondary text-white text-sm font-bold rounded-xl hover:brightness-95 shadow-sm transition">Confirm</button>
                           ) : (
@@ -767,6 +768,7 @@ export default function DoctorDashboard() {
                             <div className="flex items-center gap-3 mb-2">
                               <h3 className="text-lg font-bold text-primary">{apt.title}</h3>
                               <span className={`${STATUS_STYLE[apt.status] || 'bg-gray-100 text-gray-700'} px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider`}>{apt.status === 'Waiting' ? 'Needs your confirmation' : apt.status}</span>
+                              {apt.status === 'Waiting' && apt.rescheduled && <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">New time requested</span>}
                               {apt.attendance?.open && <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">At home since {timeOf(apt.attendance.open.checkInAt)}</span>}
                             </div>
                             <div className="flex flex-wrap items-center gap-4 sm:gap-8 text-sm text-gray-500 font-medium">
@@ -798,6 +800,9 @@ export default function DoctorDashboard() {
                               Reschedule
                             </button>
                             {homeVisitButtons(apt, 'w-full py-2.5 text-sm font-bold rounded-xl shadow-sm transition')}
+                            {apt.videoLink && <a href={apt.videoLink} target="_blank" rel="noreferrer" data-testid="join-video" className="w-full py-2.5 text-center bg-secondary hover:brightness-95 text-white text-sm font-bold rounded-xl shadow-sm transition">Join video call</a>}
+                            {apt.consultationType === 'online' && (apt.status === 'Waiting' || apt.status === 'Confirmed') && <button type="button" onClick={() => visitActions.open('videolink', apt)} className="w-full py-2.5 bg-white border border-gray-200 text-primary text-sm font-bold rounded-xl hover:bg-gray-50 transition">{apt.ownVideoLink ? 'Change video link' : 'Use my own video link'}</button>}
+                            {apt.status === 'Confirmed' && !apt.attendance?.open && new Date(apt.scheduledAt).getTime() <= Date.now() && <button type="button" data-testid="noshow-btn" onClick={() => visitActions.open('noshow', apt)} className="w-full py-2.5 bg-white border border-gray-200 text-gray-600 text-sm font-bold rounded-xl hover:bg-gray-50 transition">Patient not available</button>}
                             {apt.status === 'Confirmed' && <button type="button" onClick={() => startVisit(apt)} className="w-full py-2.5 bg-strong hover:bg-deep-3 text-white text-sm font-bold rounded-xl shadow-sm transition">Start visit</button>}
                           </div>
                         </div>

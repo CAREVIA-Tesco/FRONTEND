@@ -155,6 +155,8 @@ export const api = {
   setAppointmentStatus: (id, status) => request(`/appointments/${id}/status`, { method: 'PATCH', body: { status } }),
   checkIn: (id, note) => request(`/appointments/${id}/check-in`, { method: 'POST', body: { note } }),
   checkOut: (id, data = {}) => request(`/appointments/${id}/check-out`, { method: 'POST', body: data }),
+  markNoShow: (id) => request(`/appointments/${id}/no-show`, { method: 'PATCH' }),
+  setVideoLink: (id, link) => request(`/appointments/${id}/video-link`, { method: 'PATCH', body: { link } }),
   updateCarePlan: (id, data) => request(`/appointments/${id}/care-plan`, { method: 'PATCH', body: data }),
 
   // Partner dashboards (doctor, nurse, caretaker, baby care …): everything is for the signed-in professional only
@@ -183,7 +185,8 @@ export const api = {
   getPayments: (params) => request(`/admin/payments${qs(params)}`),
   refundPayment: (id) => request(`/admin/payments/${id}/refund`, { method: 'POST' }),
   getPayouts: () => request('/admin/payouts'),
-  processPayout: (providerId) => request(`/admin/payouts/${providerId}`, { method: 'POST' }),
+  processPayout: (providerId, reference) => request(`/admin/payouts/${providerId}`, { method: 'POST', body: { reference } }),
+  recordCommission: (providerId, data) => request(`/admin/payouts/${providerId}/commission`, { method: 'POST', body: data }),
 
   // catalog
   getSpecializations: () => request('/specializations', { auth: false }),

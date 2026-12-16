@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, Phone, User, Clock, CalendarDays, LogIn, LogOut, CheckCircle2, MessageCircle, Timer, IndianRupee, Repeat, ClipboardCheck } from 'lucide-react';
+import { MapPin, Phone, User, Clock, CalendarDays, LogIn, LogOut, CheckCircle2, MessageCircle, Timer, IndianRupee, Repeat, ClipboardCheck, Video, UserX } from 'lucide-react';
 import api from '../../services/api';
 import { card, area, btnPrimary, btnLine, btnDark, Badge, Empty, Modal, Notice, Tabs, PageHead, Stat, inr, hm, timeOf, dayOf, istToday, waLink } from './ui';
 import { lookOf, usesAttendance } from '../../data/partnerServices';
@@ -28,7 +28,7 @@ export function useBookingActions(onChanged) {
     setBusy(true); setMsg(null);
     try { const r = await fn(); setMsg({ ok: true, text: r?.message || okText }); setDialog(null); onChanged?.(); return true; } catch (e) { setMsg({ ok: false, text: e.message }); return false; } finally { setBusy(false); }
   };
-  const open = (kind, apt) => { setForm({ note: '', handover: '' }); setMsg(null); setDialog({ kind, apt }); };
+  const open = (kind, apt) => { setForm({ note: '', handover: '', link: apt?.ownVideoLink ? apt.videoLink || '' : '' }); setMsg(null); setDialog({ kind, apt }); };
   const accept = (apt) => run(() => api.setAppointmentStatus(apt.id, 'Confirmed'), `${apt.code} accepted`);
   const decline = (apt) => { if (window.confirm?.(`Decline booking ${apt.code}? The care team will arrange someone else.`) === false) return null; return run(() => api.cancelAppointment(apt.id), `${apt.code} declined`); };
 
@@ -49,6 +49,18 @@ export function useBookingActions(onChanged) {
         <textarea id="co-handover" rows={3} className={area} value={form.handover} onChange={(e) => setForm({ ...form, handover: e.target.value })} placeholder="e.g. BP 130/85 at 6 PM. Next dose due 8 PM. Patient to be turned every 2 hours." />
         {msg && !msg.ok && <div className="mt-3"><Notice msg={msg} /></div>}
         <div className="flex gap-2 mt-4"><button type="button" disabled={busy} data-testid="confirm-checkout" onClick={() => run(() => api.checkOut(dialog.apt.id, form), 'Checked out')} className={btnDark}><LogOut className="w-4 h-4" /> {busy ? 'Saving…' : 'Check out'}</button><button type="button" onClick={() => setDialog(null)} className={btnLine}>Cancel</button></div>
+      </Modal>
+      <Modal open={dialog?.kind === 'noshow'} title={`Patient not available – ${dialog?.apt?.code || ''}`} onClose={() => setDialog(null)}>
+        <p className="text-sm text-primary/70 mb-3">Use this when you reached / waited at the visit time but <b>{dialog?.apt?.patient}</b> was not available. The booking is closed as missed, nothing is charged, and the patient and the Carevaa team are told.</p>
+        {msg && !msg.ok && <div className="mt-3"><Notice msg={msg} /></div>}
+        <div className="flex gap-2 mt-4"><button type="button" disabled={busy} data-testid="confirm-noshow" onClick={() => run(() => api.markNoShow(dialog.apt.id), 'Marked as missed')} className={btnDark}><UserX className="w-4 h-4" /> {busy ? 'Saving…' : 'Mark as missed'}</button><button type="button" onClick={() => setDialog(null)} className={btnLine}>Cancel</button></div>
+      </Modal>
+      <Modal open={dialog?.kind === 'videolink'} title={`Video call link – ${dialog?.apt?.code || ''}`} onClose={() => setDialog(null)}>
+        <p className="text-sm text-primary/70 mb-3">The patient joins the Carevaa video room by default. To use your own Google Meet / Zoom link instead, paste it here – leave it empty to go back to the Carevaa room.</p>
+        <label className="block text-[13px] font-semibold text-primary mb-1.5" htmlFor="vl-link">Your meeting link (optional)</label>
+        <input id="vl-link" className={area} value={form.link || ''} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://meet.google.com/…" />
+        {msg && !msg.ok && <div className="mt-3"><Notice msg={msg} /></div>}
+        <div className="flex gap-2 mt-4"><button type="button" disabled={busy} data-testid="save-videolink" onClick={() => run(() => api.setVideoLink(dialog.apt.id, (form.link || '').trim()), 'Video link saved')} className={btnPrimary}><Video className="w-4 h-4" /> {busy ? 'Saving…' : 'Save link'}</button><button type="button" onClick={() => setDialog(null)} className={btnLine}>Cancel</button></div>
       </Modal>
       <Modal open={dialog?.kind === 'complete'} title={`Complete service – ${dialog?.apt?.code || ''}`} onClose={() => setDialog(null)}>
         <p className="text-sm text-primary/70 mb-3">Mark the whole booking as finished. {dialog?.apt?.attendance?.open ? 'Your open check-in will be closed now. ' : ''}A payment due at the visit is recorded as collected.</p>
@@ -79,6 +91,9 @@ export function BookingCard({ apt, service, actions, compact }) {
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="text-[12px] font-semibold text-secondary">{apt.code}</span>
         <Badge tone={apt.status === 'Waiting' ? 'Waiting' : bucket}>{apt.status === 'Waiting' ? 'Needs your answer' : bucket}</Badge>
+        {apt.status === 'Waiting' && apt.rescheduled && <span className="text-[11.5px] font-semibold rounded-md bg-amber-50 text-amber-700 px-2 py-0.5">New time requested by the patient</span>}
+        {apt.noShow && <span className="text-[11.5px] font-semibold rounded-md bg-gray-100 text-gray-600 px-2 py-0.5">Patient not available</span>}
+        {apt.status === 'Cancelled' && apt.cancelledBy === 'system' && <span className="text-[11.5px] font-semibold rounded-md bg-gray-100 text-gray-600 px-2 py-0.5">Expired – not accepted in time</span>}
         {plan.careType && <span className="text-[11.5px] font-semibold rounded-md bg-mint text-accent px-2 py-0.5">{plan.careType}</span>}
         {plan.shift && service?.key !== 'doctor' && <span className="text-[11.5px] font-medium rounded-md bg-tint text-primary/70 px-2 py-0.5">{plan.shift === '24 Hours' ? '24-hour duty' : `${plan.shift} shift`}</span>}
         {isActive(apt) && !apt.ongoing && endDay && endDay < today && <span className="text-[11.5px] font-semibold rounded-md bg-red-50 text-red-600 px-2 py-0.5">Date passed – update or complete</span>}
@@ -110,6 +125,9 @@ export function BookingCard({ apt, service, actions, compact }) {
             </>)}
             {attOn && att.open && <button type="button" data-testid="checkout-btn" onClick={() => actions.open('checkout', apt)} className={`${btnDark} flex-1 lg:flex-none`}><LogOut className="w-4 h-4" /> Check out</button>}
             {canCheckIn && <button type="button" data-testid="checkin-btn" onClick={() => actions.open('checkin', apt)} className={`${btnPrimary} flex-1 lg:flex-none`}><LogIn className="w-4 h-4" /> {checkedToday ? 'Check in again' : 'Check in'}</button>}
+            {apt.videoLink && <a href={apt.videoLink} target="_blank" rel="noreferrer" data-testid="join-video" className={`${btnPrimary} flex-1 lg:flex-none`}><Video className="w-4 h-4" /> Join video call</a>}
+            {apt.consultationType === 'online' && isActive(apt) && <button type="button" onClick={() => actions.open('videolink', apt)} className={`${btnLine} flex-1 lg:flex-none`}>{apt.ownVideoLink ? 'Change video link' : 'Use my own link'}</button>}
+            {apt.status === 'Confirmed' && !att.open && new Date(apt.scheduledAt).getTime() <= Date.now() && <button type="button" data-testid="noshow-btn" onClick={() => actions.open('noshow', apt)} className={`${btnLine} flex-1 lg:flex-none`}><UserX className="w-4 h-4" /> Patient not available</button>}
             {apt.status === 'Confirmed' && <button type="button" data-testid="complete-btn" onClick={() => actions.open('complete', apt)} className={`${btnLine} flex-1 lg:flex-none`}><ClipboardCheck className="w-4 h-4" /> Complete {look.bookings === 'Sessions' ? 'session' : 'service'}</button>}
           </div>
         )}

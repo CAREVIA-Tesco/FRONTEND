@@ -11,6 +11,7 @@ import MyRequests from '../components/MyRequests';
 import DashboardShell from '../components/DashboardShell';
 import PincodeFields from '../components/PincodeFields';
 import { usePincode, pincodeErrors } from '../services/usePincode';
+import RescheduleVisit, { canPatientReschedule } from '../components/RescheduleVisit';
 
 // colours for appointment statuses (written out so Tailwind keeps the classes)
 const STATUS_STYLE = {
@@ -50,6 +51,7 @@ export default function PatientDashboard() {
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
   const [cancelConfirmId, setCancelConfirmId] = useState(null);
+  const [rescheduleFor, setRescheduleFor] = useState(null);
 
   const loadMyAppointments = () => {
     api.getAppointments()
@@ -252,11 +254,14 @@ export default function PatientDashboard() {
                       <div className="flex items-center gap-3"><MapPin className="w-4 h-4" /> {next.location}</div>
                       <div className="flex items-center gap-3"><CreditCard className="w-4 h-4" /> {fee(next.fee) || '-'} · {PAY_TEXT[next.paymentStatus] || next.paymentStatus}</div>
                     </div>
+                    {next.videoLink && <a href={next.videoLink} target="_blank" rel="noreferrer" data-testid="join-video" className="mb-3 flex items-center justify-center py-3 bg-secondary text-white font-bold rounded-xl hover:brightness-95">Join video call</a>}
                     <div className="grid grid-cols-2 gap-3">
                       <button type="button" onClick={() => setActiveTab('Appointments')} className="py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition">View details</button>
                       <button type="button" onClick={() => handleCancel(next)} className="py-3 border-2 border-gray-200 text-gray-600 font-bold rounded-xl hover:bg-gray-100 transition">{cancelConfirmId === next.id ? 'Tap again to cancel' : 'Cancel visit'}</button>
                     </div>
-                    <p className="text-xs text-gray-400 mt-3">Need a different time? Cancel and book again, or ask your professional to reschedule.</p>
+                    {canPatientReschedule(next)
+                      ? <button type="button" onClick={() => setRescheduleFor(next)} className="text-sm font-bold text-secondary hover:underline mt-3" data-testid="reschedule-next">Change date / time</button>
+                      : <p className="text-xs text-gray-400 mt-3">Need a different time? Please call the Carevaa team.</p>}
                   </div>
                 ) : (
                   <div className="text-center py-10 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
@@ -311,6 +316,8 @@ export default function PatientDashboard() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${STATUS_STYLE[app.status] || 'bg-gray-100 text-gray-600'}`}>{STATUS_TEXT[app.status] || app.status}</span>
+                    {app.videoLink && <a href={app.videoLink} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-full text-xs font-bold bg-secondary text-white hover:brightness-95" data-testid="join-video">Join video call</a>}
+                    {canPatientReschedule(app) && <button type="button" onClick={() => setRescheduleFor(app)} className="px-3 py-1 rounded-full text-xs font-bold border border-gray-200 text-primary hover:bg-gray-100 transition" data-testid="reschedule-btn">Change time</button>}
                     {(app.status === 'Waiting' || app.status === 'Confirmed') && (
                       <button type="button" onClick={() => handleCancel(app)} className="px-3 py-1 rounded-full text-xs font-bold border border-gray-200 text-gray-600 hover:bg-gray-100 transition">
                         {cancelConfirmId === app.id ? 'Confirm?' : 'Cancel'}
@@ -326,6 +333,9 @@ export default function PatientDashboard() {
                     )}
                     {app.status === 'Completed' && app.reviewed && (
                       <span className="text-xs font-bold text-yellow-500 flex items-center gap-1"><Star className="w-3 h-3 fill-current" /> Rated</span>
+                    )}
+                    {app.status === 'Cancelled' && (app.noShow || app.cancelledBy === 'system') && (
+                      <span className="text-xs font-semibold text-amber-700">{app.noShow ? 'Missed – you were not available' : 'Not confirmed in time'}</span>
                     )}
                     {app.status === 'Cancelled' && (
                       <button type="button" onClick={() => openBooking(app.providerId)} className="px-3 py-1 rounded-full text-xs font-bold border border-gray-200 text-primary hover:bg-gray-100">Book again</button>
@@ -520,6 +530,7 @@ export default function PatientDashboard() {
         )}
       </div>
       <BookingModal isOpen={booking.open} providerId={booking.providerId} onClose={() => setBooking({ open: false, providerId: null })} />
+      {rescheduleFor && <RescheduleVisit appointment={rescheduleFor} onClose={() => setRescheduleFor(null)} onDone={(m) => { setRescheduleFor(null); setNotice(m); loadMyAppointments(); }} />}
     </DashboardShell>
   );
 }
